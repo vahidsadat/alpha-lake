@@ -2,7 +2,7 @@ TOOLS = [
     {
         "type": "function",
         "function":{
-            "name": "get_financial_report",
+            "name": "get_metrics",
             "description": "Retrieve financial report data for a given company ticker and fiscal year.",
             "parameters": {
                 "type": "object",

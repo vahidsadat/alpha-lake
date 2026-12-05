@@ -210,7 +210,7 @@ LLM
    └── tool call
          │
          ▼
-get_financial_report(...)
+get_metrics(...)
          │
          ▼
 Databricks Gold reporting view

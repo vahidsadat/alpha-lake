@@ -1,4 +1,3 @@
-import { error } from "console";
 
 const isServer = typeof window === 'undefined';
 
@@ -52,6 +51,17 @@ export async function renameConversation(session_id:string, newTitle:string){
       body: JSON.stringify({ title: newTitle }),
     });
     return response;
+  }catch(error){
+    console.log("Transition error", error);
+  }
+}
+
+export async function getSearchedCompanies(search: string|number){
+  try{
+    const parameter = new URLSearchParams({searchItem: search})
+    const response = await fetch(`${API_BASE_URL}/v1/search?${parameter}`, 
+      { method: 'GET'});
+    return response
   }catch(error){
     console.log("Transition error", error);
   }

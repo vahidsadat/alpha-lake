@@ -12,7 +12,16 @@ class CompanyRepository:
 
     def __init__(self,client:PostgresClient):
         self.client = client
-
+        self._create_extension()
+    def _create_extension(self):
+         with self.client.engine.begin() as connection:
+                     connection.execute(
+                         text(
+                             """
+                             CREATE EXTENSION IF NOT EXISTS pg_trgm;
+                             """
+                         )
+                     )
     def create_table(self):
         with self.client.engine.begin() as connection:
             connection.execute(
@@ -61,7 +70,55 @@ class CompanyRepository:
             with self.client.engine.connect() as connection:
                 result = connection.execute(text(select_query),parameters).mappings().all()
             return result
-
+    def search_company(self, parameter:str):
+        if not parameter or not parameter.strip():
+            return []
+        term = parameter.strip()
+        escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        digit = escaped.isdigit()
+        cik_digits = term.lstrip("0") if digit else term
+        cik_digits = cik_digits or None
+        cik_prefix = f"{cik_digits}%" if cik_digits else None
+        search_query = """
+            SELECT *, 
+                GREATEST(
+                similarity((cik::text),:term),
+                similarity(company,:term),
+                similarity(ticker,:term)) AS score
+            FROM alphalake.companies
+            WHERE (
+                LTRIM(cik::text, '0') LIKE CAST(:cik_prefix AS TEXT)
+                OR
+                company ILIKE :pattern
+                OR
+                ticker ILIKE :pattern)
+            ORDER BY
+                CASE
+                    WHEN LTRIM(cik::text, '0') = CAST(:cik_digit AS TEXT) THEN 1
+                    WHEN ticker ILIKE :exact THEN 2
+                    WHEN company  ILIKE :exact THEN 3
+                    WHEN LTRIM(cik::text, '0') LIKE CAST(:cik_prefix AS TEXT) THEN 4
+                    WHEN ticker ILIKE :prefix THEN 5
+                    WHEN company ILIKE :prefix THEN 6
+                    ELSE 7
+                    END,
+               score DESC,
+               company
+            LIMIT 10
+            """
+        parameters = {  "term" : term,
+                        "pattern" : f"%{escaped}%",
+                        "prefix" : f"{escaped}%",
+                        "exact" : escaped,
+                        "cik_digit" : cik_digits,
+                        "cik_prefix" : cik_prefix
+                      }
+        companies = []
+        with self.client.engine.connect() as connection:
+            result = connection.execute(text(search_query),parameters).mappings().all()
+            for row in result:
+                companies.append({"cik": row["cik"],"company": row["company"],"ticker": row["ticker"]})
+        return companies
     def get_companies(self):
         select_query = """
             SELECT *
@@ -72,7 +129,7 @@ class CompanyRepository:
         with self.client.engine.connect() as connection:
             result = connection.execute(text(select_query)).mappings().all()
             for row in result:
-                conversation.append({"cik": row["cik"], "company": row["company"], "updated_at": row["updated_at"]})
+                conversation.append({"cik": row["cik"], "company": row["company"],"ticker": row["ticker"], "updated_at": row["updated_at"]})
         return conversation
 
     def add_companies(self, companies: list[dict]):

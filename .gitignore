@@ -17,3 +17,4 @@ terraform.tfvars
 Databricks credentials/tokens
 node_modules
 .dockerignore
+frontend/alphalake/saved_codes.tsx

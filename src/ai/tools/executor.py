@@ -1,8 +1,8 @@
-from .financials import get_financial_report
+from .financials import get_metrics
 
 
 TOOL_FUNCTIONS = {
-    "get_financial_report": get_financial_report}
+    "get_metrics": get_metrics}
 
 def execute_tool(function_name:str, arguments:dict):
     if function_name not in TOOL_FUNCTIONS:

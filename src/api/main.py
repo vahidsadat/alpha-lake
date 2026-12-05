@@ -4,6 +4,7 @@ from .routes.health import router as health_router
 from .routes.companies import router as companies_router
 from .routes.chat import router as chat_router
 from .routes.sidebar import router as sidebar_router
+from .routes.search import router as search_router
 
 app = FastAPI(
     title= "alphalake",
@@ -28,3 +29,4 @@ app.include_router(health_router)
 app.include_router(companies_router)
 app.include_router(chat_router)
 app.include_router(sidebar_router)
+app.include_router(search_router)

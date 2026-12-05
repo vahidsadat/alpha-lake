@@ -132,6 +132,24 @@
                 "showReuseMessage": false,
                 "clear": false
             }
+        },
+        {
+            "label": "Run Terraform Login",
+            "type": "shell",
+            "command": "terraform",
+            "options": {
+                "cwd": "${workspaceFolder}/infrastructure/terraform"
+            },
+            "args": [
+                "login"
+            ],
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": false
+            }
         }
     ]
 }
