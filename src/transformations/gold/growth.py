@@ -27,8 +27,8 @@ def add_growth_yoy(df:DataFrame, metrics:list[str])-> DataFrame:
     
 
 def annual_growth_metrics(df: DataFrame):
-    report_df = add_growth_yoy(df, metrics=["operating_cash_flow","free_cash_flow"])
-    final_df = report_df.select("ticker", "period_date", "operating_cash_flow_growth_yoy", "free_cash_flow_growth_yoy")
+    report_df = add_growth_yoy(df, metrics=["revenue", "operating_cash_flow", "free_cash_flow"])
+    final_df = report_df.select("ticker", "period_date", "revenue_growth_yoy", "operating_cash_flow_growth_yoy", "free_cash_flow_growth_yoy")
 
     return final_df
 

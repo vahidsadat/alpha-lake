@@ -62,9 +62,9 @@ export default function CompaniesPage() {
       if (sector !== "All" && company.sector !== sector) return false;
       if (country !== "All" && company.country !== country) return false;
       if (exchange !== "All" && company.exchange !== exchange) return false;
-      if (cap === "Mega" && company.marketCap < 200e9) return false;
-      if (cap === "Large" && (company.marketCap < 10e9 || company.marketCap >= 200e9)) return false;
-      if (cap === "Mid" && company.marketCap >= 10e9) return false;
+      if (cap === "Mega" && company.revenueGrowth < 200e9) return false;
+      if (cap === "Large" && (company.revenueGrowth < 10e9 || company.revenueGrowth >= 200e9)) return false;
+      if (cap === "Mid" && company.revenueGrowth >= 10e9) return false;
       const needle = query.trim().toLowerCase();
       if (!needle) return true;
       return company.name.toLowerCase().includes(needle) || company.ticker.toLowerCase().includes(needle);
@@ -80,7 +80,7 @@ export default function CompaniesPage() {
   const start = (safePage - 1) * pageSize;
   const rows = filtered.slice(start, start + pageSize);
   const active = LISTED_COMPANIES.find((company) => company.ticker === selected) ?? filtered[0];
-  const series = active ? priceSeries(range, active.price, active.changePct) : [];
+  const series = active ? priceSeries(range, active.fcf, active.fcf) : [];
 
   function toggleStar(ticker: string) {
     setStars((current) => (current.includes(ticker) ? current.filter((item) => item !== ticker) : [...current, ticker]));
@@ -111,28 +111,44 @@ export default function CompaniesPage() {
       },
       { key: "sector", header: "Sector", sortable: true, sortValue: (row) => row.sector, render: (row) => <span className="text-text-secondary">{row.sector}</span> },
       {
-        key: "cap",
-        header: "Market Cap",
+        key: "revenue",
+        header: "Revenue (TTM)",
         align: "right",
         sortable: true,
-        sortValue: (row) => row.marketCap,
-        render: (row) => formatCompact(row.marketCap),
+        sortValue: (row) => row.revenue,
+        render: (row) => formatPct(row.revenue),
       },
       {
-        key: "price",
-        header: "Price",
+        key: "revenuegrowth",
+        header: "Revenue Growth",
         align: "right",
         sortable: true,
-        sortValue: (row) => row.price,
-        render: (row) => formatMoney(row.price),
+        sortValue: (row) => row.revenueGrowth,
+        render: (row) => formatPct(row.revenueGrowth),
       },
       {
-        key: "change",
-        header: "Change",
+        key: "net_margin",
+        header: "Net Margin",
         align: "right",
         sortable: true,
-        sortValue: (row) => row.changePct,
-        render: (row) => <span className={row.changePct >= 0 ? "text-gain" : "text-loss"}>{formatPct(row.changePct)}</span>,
+        sortValue: (row) => row.netMargin,
+        render: (row) => formatPct(row.netMargin),
+      },
+      {
+        key: "operating_margin",
+        header: "Operating Margin",
+        align: "right",
+        sortable: true,
+        sortValue: (row) => row.operatingMargin,
+        render: (row) => formatPct(row.operatingMargin),
+      },
+      {
+        key: "fcf",
+        header: "FCF(TTM)",
+        align: "right",
+        sortable: true,
+        sortValue: (row) => row.fcf,
+        render: (row) => formatPct(row.fcf),
       },
       {
         key: "actions",
@@ -317,17 +333,17 @@ export default function CompaniesPage() {
             </div>
             {panelTab === "Overview" ? (
               <div className="pt-4">
-                <div className="text-3xl font-semibold">{formatMoney(active.price)}</div>
-                <div className={active.changePct >= 0 ? "text-sm text-gain" : "text-sm text-loss"}>
-                  {formatPct(active.changePct)} ({formatMoney(Math.abs((active.price * active.changePct) / (100 + active.changePct)))})
+                <div className="text-3xl font-semibold">{formatMoney(active.fcf)}</div>
+                <div className={active.fcf >= 0 ? "text-sm text-gain" : "text-sm text-loss"}>
+                  {formatPct(active.fcf)} ({formatMoney(Math.abs((active.fcf * active.fcf) / (100 + active.fcf)))})
                 </div>
                 <p className="mt-1 text-xs text-text-secondary">Nov 17, 2026, 4:00 PM UTC</p>
                 <div className="mt-3">
                   <RangePills options={PRICE_RANGES} value={range} onChange={(value) => setRange(value as typeof range)} />
                 </div>
-                <PriceChart data={series} positive={active.changePct >= 0} />
+                <PriceChart data={series} positive={active.fcf >= 0} />
                 <dl className="mt-2 grid grid-cols-2 gap-3 text-sm">
-                  <div><dt className="text-xs text-text-secondary">Market Cap</dt><dd>{formatCompact(active.marketCap)}</dd></div>
+                  <div><dt className="text-xs text-text-secondary">Market Cap</dt><dd>{formatCompact(active.revenueGrowth)}</dd></div>
                   <div><dt className="text-xs text-text-secondary">Sector</dt><dd>{active.sector}</dd></div>
                   <div><dt className="text-xs text-text-secondary">P/E Ratio</dt><dd>{active.pe.toFixed(1)}</dd></div>
                   <div><dt className="text-xs text-text-secondary">52W Range</dt><dd>{formatMoney(active.low52)} – {formatMoney(active.high52)}</dd></div>
@@ -385,8 +401,8 @@ export default function CompaniesPage() {
             {active.name} trades on {active.exchange} and is grouped in {active.sector}. This full-page summary uses the same placeholder quote shown in the side panel. Live filings and financial statements stay on the existing API paths.
           </p>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div><dt className="text-xs text-text-secondary">Price</dt><dd>{formatMoney(active.price)}</dd></div>
-            <div><dt className="text-xs text-text-secondary">Market cap</dt><dd>{formatCompact(active.marketCap)}</dd></div>
+            <div><dt className="text-xs text-text-secondary">Price</dt><dd>{formatMoney(active.fcf)}</dd></div>
+            <div><dt className="text-xs text-text-secondary">Market cap</dt><dd>{formatCompact(active.revenueGrowth)}</dd></div>
             <div><dt className="text-xs text-text-secondary">P/E</dt><dd>{active.pe.toFixed(1)}</dd></div>
             <div><dt className="text-xs text-text-secondary">Country</dt><dd>{active.country}</dd></div>
           </dl>

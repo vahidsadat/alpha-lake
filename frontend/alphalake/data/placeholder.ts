@@ -4,9 +4,11 @@ export type ListedCompany = {
   sector: string;
   country: string;
   exchange: "NASDAQ" | "NYSE";
-  marketCap: number;
-  price: number;
-  changePct: number;
+  revenue: number;
+  revenueGrowth: number;
+  netMargin: number;
+  operatingMargin: number;
+  fcf: number;
   pe: number;
   eps: number;
   dividendYield: number;
@@ -18,22 +20,22 @@ export type ListedCompany = {
 };
 
 export const LISTED_COMPANIES: ListedCompany[] = [
-  { ticker: "NVDA", name: "NVIDIA Corporation", sector: "Technology", country: "United States", exchange: "NASDAQ", marketCap: 1.22e12, price: 496.56, changePct: 1.5, pe: 42.1, eps: 11.79, dividendYield: 0.03, low52: 278.34, high52: 502.66, coverage: true, sp500: true, nasdaq100: true },
-  { ticker: "MSFT", name: "Microsoft Corporation", sector: "Technology", country: "United States", exchange: "NASDAQ", marketCap: 3.35e12, price: 450.26, changePct: 0.81, pe: 35.4, eps: 12.72, dividendYield: 0.72, low52: 344.79, high52: 468.35, coverage: true, sp500: true, nasdaq100: true },
-  { ticker: "AAPL", name: "Apple Inc.", sector: "Technology", country: "United States", exchange: "NASDAQ", marketCap: 2.69e12, price: 270.41, changePct: 0.63, pe: 32.8, eps: 8.24, dividendYield: 0.44, low52: 169.21, high52: 274.1, coverage: true, sp500: true, nasdaq100: true },
-  { ticker: "AMZN", name: "Amazon.com, Inc.", sector: "Consumer Discretionary", country: "United States", exchange: "NASDAQ", marketCap: 2.31e12, price: 220.77, changePct: -0.52, pe: 38.6, eps: 5.72, dividendYield: 0, low52: 151.61, high52: 233.0, coverage: true, sp500: true, nasdaq100: true },
-  { ticker: "GOOGL", name: "Alphabet Inc.", sector: "Communication Services", country: "United States", exchange: "NASDAQ", marketCap: 2.14e12, price: 172.08, changePct: 1.37, pe: 24.2, eps: 7.11, dividendYield: 0.31, low52: 140.53, high52: 191.75, coverage: true, sp500: true, nasdaq100: true },
-  { ticker: "META", name: "Meta Platforms, Inc.", sector: "Communication Services", country: "United States", exchange: "NASDAQ", marketCap: 867.68e9, price: 341.76, changePct: 1.37, pe: 26.5, eps: 12.9, dividendYield: 0.32, low52: 479.8, high52: 638.4, coverage: true, sp500: true, nasdaq100: true },
-  { ticker: "TSLA", name: "Tesla, Inc.", sector: "Consumer Discretionary", country: "United States", exchange: "NASDAQ", marketCap: 770.38e9, price: 242.68, changePct: -1.09, pe: 68.4, eps: 3.55, dividendYield: 0, low52: 167.41, high52: 488.54, coverage: false, sp500: true, nasdaq100: true },
-  { ticker: "INTC", name: "Intel Corporation", sector: "Technology", country: "United States", exchange: "NASDAQ", marketCap: 226.88e9, price: 53.1, changePct: -0.95, pe: 18.2, eps: 2.92, dividendYield: 1.4, low52: 18.51, high52: 54.22, coverage: true, sp500: true, nasdaq100: true },
-  { ticker: "NFLX", name: "Netflix, Inc.", sector: "Communication Services", country: "United States", exchange: "NASDAQ", marketCap: 289.68e9, price: 681.79, changePct: 2.08, pe: 44.7, eps: 15.26, dividendYield: 0, low52: 542.01, high52: 726.44, coverage: false, sp500: true, nasdaq100: true },
-  { ticker: "COST", name: "Costco Wholesale Corporation", sector: "Consumer Staples", country: "United States", exchange: "NASDAQ", marketCap: 406.18e9, price: 918.64, changePct: 0.74, pe: 54.1, eps: 16.98, dividendYield: 0.51, low52: 867.2, high52: 994.86, coverage: false, sp500: true, nasdaq100: true },
-  { ticker: "JPM", name: "JPMorgan Chase & Co.", sector: "Financials", country: "United States", exchange: "NYSE", marketCap: 680e9, price: 241.12, changePct: 0.42, pe: 12.4, eps: 19.45, dividendYield: 2.1, low52: 190.88, high52: 255.4, coverage: false, sp500: true, nasdaq100: false },
-  { ticker: "JNJ", name: "Johnson & Johnson", sector: "Healthcare", country: "United States", exchange: "NYSE", marketCap: 380e9, price: 156.4, changePct: -0.18, pe: 16.8, eps: 9.31, dividendYield: 3.05, low52: 140.68, high52: 169.94, coverage: false, sp500: true, nasdaq100: false },
-  { ticker: "AVGO", name: "Broadcom Inc.", sector: "Technology", country: "United States", exchange: "NASDAQ", marketCap: 790e9, price: 171.22, changePct: 1.12, pe: 36.9, eps: 4.64, dividendYield: 1.18, low52: 128.5, high52: 196.0, coverage: true, sp500: true, nasdaq100: true },
-  { ticker: "AMD", name: "Advanced Micro Devices, Inc.", sector: "Technology", country: "United States", exchange: "NASDAQ", marketCap: 220e9, price: 142.55, changePct: -0.66, pe: 48.3, eps: 2.95, dividendYield: 0, low52: 96.4, high52: 187.28, coverage: true, sp500: true, nasdaq100: true },
-  { ticker: "ASML", name: "ASML Holding N.V.", sector: "Technology", country: "Netherlands", exchange: "NASDAQ", marketCap: 290e9, price: 724.1, changePct: 0.54, pe: 39.6, eps: 18.29, dividendYield: 0.92, low52: 578.51, high52: 870.42, coverage: false, sp500: false, nasdaq100: true },
-  { ticker: "SAP", name: "SAP SE", sector: "Technology", country: "Germany", exchange: "NYSE", marketCap: 250e9, price: 230.4, changePct: 0.22, pe: 41.2, eps: 5.59, dividendYield: 1.05, low52: 196.3, high52: 248.77, coverage: false, sp500: false, nasdaq100: false },
+  { ticker: "NVDA", name: "NVIDIA Corporation", sector: "Technology", country: "United States", exchange: "NASDAQ",revenue:1, revenueGrowth: 1.22e12, netMargin: 496.56, operatingMargin: 1.5,fcf: 1, pe: 42.1, eps: 11.79, dividendYield: 0.03, low52: 278.34, high52: 502.66, coverage: true, sp500: true, nasdaq100: true },
+  { ticker: "MSFT", name: "Microsoft Corporation", sector: "Technology", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 3.35e12, netMargin: 450.26, operatingMargin: 0.81, fcf: 1, pe: 35.4, eps: 12.72, dividendYield: 0.72, low52: 344.79, high52: 468.35, coverage: true, sp500: true, nasdaq100: true },
+  { ticker: "AAPL", name: "Apple Inc.", sector: "Technology", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 2.69e12, netMargin: 270.41, operatingMargin: 0.63, fcf: 1, pe: 32.8, eps: 8.24, dividendYield: 0.44, low52: 169.21, high52: 274.1, coverage: true, sp500: true, nasdaq100: true },
+  { ticker: "AMZN", name: "Amazon.com, Inc.", sector: "Consumer Discretionary", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 2.31e12, netMargin: 220.77, operatingMargin: -0.52, fcf: 1, pe: 38.6, eps: 5.72, dividendYield: 0, low52: 151.61, high52: 233.0, coverage: true, sp500: true, nasdaq100: true },
+  { ticker: "GOOGL", name: "Alphabet Inc.", sector: "Communication Services", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 2.14e12, netMargin: 172.08, operatingMargin: 1.37, fcf: 1, pe: 24.2, eps: 7.11, dividendYield: 0.31, low52: 140.53, high52: 191.75, coverage: true, sp500: true, nasdaq100: true },
+  { ticker: "META", name: "Meta Platforms, Inc.", sector: "Communication Services", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 867.68e9, netMargin: 341.76, operatingMargin: 1.37, fcf: 1, pe: 26.5, eps: 12.9, dividendYield: 0.32, low52: 479.8, high52: 638.4, coverage: true, sp500: true, nasdaq100: true },
+  { ticker: "TSLA", name: "Tesla, Inc.", sector: "Consumer Discretionary", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 770.38e9, netMargin: 242.68, operatingMargin: -1.09, fcf: 1, pe: 68.4, eps: 3.55, dividendYield: 0, low52: 167.41, high52: 488.54, coverage: false, sp500: true, nasdaq100: true },
+  { ticker: "INTC", name: "Intel Corporation", sector: "Technology", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 226.88e9, netMargin: 53.1, operatingMargin: -0.95, fcf: 1, pe: 18.2, eps: 2.92, dividendYield: 1.4, low52: 18.51, high52: 54.22, coverage: true, sp500: true, nasdaq100: true },
+  { ticker: "NFLX", name: "Netflix, Inc.", sector: "Communication Services", country: "United States", exchange: "NASDAQ", revenue:1, revenueGrowth: 289.68e9, netMargin: 681.79, operatingMargin: 2.08, fcf: 1, pe: 44.7, eps: 15.26, dividendYield: 0, low52: 542.01, high52: 726.44, coverage: false, sp500: true, nasdaq100: true },
+  { ticker: "COST", name: "Costco Wholesale Corporation", sector: "Consumer Staples", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 406.18e9, netMargin: 918.64, operatingMargin: 0.74, fcf: 1, pe: 54.1, eps: 16.98, dividendYield: 0.51, low52: 867.2, high52: 994.86, coverage: false, sp500: true, nasdaq100: true },
+  { ticker: "JPM", name: "JPMorgan Chase & Co.", sector: "Financials", country: "United States", exchange: "NYSE",revenue:1,  revenueGrowth: 680e9, netMargin: 241.12, operatingMargin: 0.42, fcf: 1, pe: 12.4, eps: 19.45, dividendYield: 2.1, low52: 190.88, high52: 255.4, coverage: false, sp500: true, nasdaq100: false },
+  { ticker: "JNJ", name: "Johnson & Johnson", sector: "Healthcare", country: "United States", exchange: "NYSE", revenue:1, revenueGrowth: 380e9, netMargin: 156.4, operatingMargin: -0.18, fcf: 1, pe: 16.8, eps: 9.31, dividendYield: 3.05, low52: 140.68, high52: 169.94, coverage: false, sp500: true, nasdaq100: false },
+  { ticker: "AVGO", name: "Broadcom Inc.", sector: "Technology", country: "United States", exchange: "NASDAQ", revenue:1, revenueGrowth: 790e9, netMargin: 171.22, operatingMargin: 1.12, fcf: 1, pe: 36.9, eps: 4.64, dividendYield: 1.18, low52: 128.5, high52: 196.0, coverage: true, sp500: true, nasdaq100: true },
+  { ticker: "AMD", name: "Advanced Micro Devices, Inc.", sector: "Technology", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 220e9, netMargin: 142.55, operatingMargin: -0.66, fcf: 1, pe: 48.3, eps: 2.95, dividendYield: 0, low52: 96.4, high52: 187.28, coverage: true, sp500: true, nasdaq100: true },
+  { ticker: "ASML", name: "ASML Holding N.V.", sector: "Technology", country: "Netherlands", exchange: "NASDAQ", revenue:1, revenueGrowth: 290e9, netMargin: 724.1, operatingMargin: 0.54, fcf: 1, pe: 39.6, eps: 18.29, dividendYield: 0.92, low52: 578.51, high52: 870.42, coverage: false, sp500: false, nasdaq100: true },
+  { ticker: "SAP", name: "SAP SE", sector: "Technology", country: "Germany", exchange: "NYSE", revenue:1, revenueGrowth: 250e9, netMargin: 230.4, operatingMargin: 0.22, fcf: 1, pe: 41.2, eps: 5.59, dividendYield: 1.05, low52: 196.3, high52: 248.77, coverage: false, sp500: false, nasdaq100: false },
 ];
 
 export type WatchItem = {

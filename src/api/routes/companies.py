@@ -4,8 +4,8 @@ import json
 from src.ai.tools.financials import get_metrics
 
 router = APIRouter()
-REPORT_METRICS = ["revenue", "net_income", "net_profit_margin", "return_on_assets",
-                  "return_on_equity" , "free_cash_flow"]
+REPORT_METRICS = ["revenue", "net_profit_margin", "operating_margin",
+                   "free_cash_flow"]
 
 @router.get("/v1/companies/{ticker}")
 async def get_company_financial(ticker):
