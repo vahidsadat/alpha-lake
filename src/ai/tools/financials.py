@@ -8,7 +8,7 @@ load_dotenv()
 ALLOWED_METRICS = {
     "revenue", "net_income", "operating_income", "net_profit_margin",
     "operating_margin", "return_on_assets", "return_on_equity",
-    "operating_cash_flow", "capex", "free_cash_flow",
+    "operating_cash_flow", "capex", "free_cash_flow","revenue_growth_yoy",
     "free_cash_flow_growth_yoy", "free_cash_flow_conversion",
 }
 
