@@ -22,6 +22,7 @@ def _write_derived_gold_metrics(df: DataFrame, table_name: str, destination: str
                 (
                     df.write
                     .format("delta")
+                    .option("mergeSchema", "true")
                     .mode("overwrite")
                     .saveAsTable(table_name)
                 )
