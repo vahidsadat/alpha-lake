@@ -24,7 +24,7 @@ def _run_query(query: str, parameters: dict) -> pd.DataFrame:
             rows = cursor.fetchall()
     return pd.DataFrame(rows, columns=columns)
 
-def get_metrics(ticker : str, metrics: list[str], years : list[int] | None =None) -> pd.DataFrame:
+def get_metrics(ticker : str | None, metrics: list[str], years : list[int] | None =None) -> pd.DataFrame:
     bad_requested_metrics = [metric for metric in metrics if metric not in ALLOWED_METRICS]
     if bad_requested_metrics:
         raise ValueError(f"Invalid metrics requested: {bad_requested_metrics}. Allowed metrics are: {ALLOWED_METRICS}")
@@ -34,17 +34,20 @@ def get_metrics(ticker : str, metrics: list[str], years : list[int] | None =None
     if not all(isinstance(year, int) for year in years):
         raise ValueError("All years must be integers.")
     years = sorted(set(years))  # Remove duplicates and sort the years
-
+    parameters = {f"year_{i}": year for i, year in enumerate(years)}
     placeholders = ', '.join(f":year_{i}" for i in range(len(years)))
-    ticker = ticker.upper()
-    parameters = {"ticker": ticker}
+    condition = [f"YEAR(period_date) IN ({placeholders})"]
+    if ticker:
+        ticker = ticker.upper()
+        condition.append("ticker = :ticker")
+        parameters["ticker"] = ticker
 
-    parameters.update({f"year_{i}": year for i, year in enumerate(years)})
+
     selected_metrics = ', '.join(["ticker","period_date", *metrics])
     query =f"""
                     SELECT {selected_metrics} FROM alphalake.gold.v_company_financials_report
-                    WHERE ticker = :ticker AND YEAR(period_date) IN ({placeholders})
-                    ORDER BY period_date LIMIT 100
+                    WHERE {" AND ".join(condition)}
+                    ORDER BY ticker, period_date LIMIT 100
                     """
     
 

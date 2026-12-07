@@ -25,6 +25,7 @@ import {
   type ListedCompany,
 } from "@/data/placeholder";
 import { cn, formatCompact, formatMoney, formatPct } from "@/utils/format";
+import {getAllCompanies} from "@/utils/api";
 
 const tabs = [
   { id: "all", label: "All Companies" },
@@ -35,6 +36,8 @@ const tabs = [
 ];
 
 export default function CompaniesPage() {
+  const [companies, setCompanies] = useState<ListedCompany[]>([]);
+
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState("All");
@@ -46,25 +49,22 @@ export default function CompaniesPage() {
   const [selected, setSelected] = useState("NVDA");
   const [panelTab, setPanelTab] = useState("Overview");
   const [range, setRange] = useState<(typeof PRICE_RANGES)[number]>("1D");
-  const [stars, setStars] = useState<string[]>(["NVDA"]);
+  const [stars, setStars] = useState<string[]>([""]);
   const [menu, setMenu] = useState<string | null>(null);
   const [fullPage, setFullPage] = useState(false);
 
-  const sectors = ["All", ...Array.from(new Set(LISTED_COMPANIES.map((company) => company.sector)))];
-  const countries = ["All", ...Array.from(new Set(LISTED_COMPANIES.map((company) => company.country)))];
+  const sectors = ["All", ...Array.from(new Set(companies.map((company) => company.sector)))];
+  const countries = ["All", ...Array.from(new Set(companies.map((company) => company.country)))];
 
   const filtered = useMemo(() => {
-    return LISTED_COMPANIES.filter((company) => {
+    return companies.filter((company) => {
       if (tab === "us" && company.country !== "United States") return false;
-      if (tab === "sp500" && !company.sp500) return false;
-      if (tab === "nasdaq" && !company.nasdaq100) return false;
-      if (tab === "coverage" && !company.coverage) return false;
       if (sector !== "All" && company.sector !== sector) return false;
       if (country !== "All" && company.country !== country) return false;
       if (exchange !== "All" && company.exchange !== exchange) return false;
-      if (cap === "Mega" && company.revenueGrowth < 200e9) return false;
-      if (cap === "Large" && (company.revenueGrowth < 10e9 || company.revenueGrowth >= 200e9)) return false;
-      if (cap === "Mid" && company.revenueGrowth >= 10e9) return false;
+      if (cap === "Mega" && company.revenue < 200e9) return false;
+      if (cap === "Large" && (company.revenue < 10e9 || company.revenue >= 200e9)) return false;
+      if (cap === "Mid" && company.revenue >= 10e9) return false;
       const needle = query.trim().toLowerCase();
       if (!needle) return true;
       return company.name.toLowerCase().includes(needle) || company.ticker.toLowerCase().includes(needle);
@@ -75,6 +75,17 @@ export default function CompaniesPage() {
     setPage(1);
   }, [tab, query, sector, cap, country, exchange, pageSize]);
 
+  useEffect(() => {
+    const fetchAllCompanies = async () => {
+      const response = await getAllCompanies();
+      if (response) {
+        const data = await response.json();
+        console.log("Fetched companies:", data);
+        setCompanies(data);
+      }
+    };
+    fetchAllCompanies();
+  }, []);
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, pages);
   const start = (safePage - 1) * pageSize;
@@ -343,12 +354,8 @@ export default function CompaniesPage() {
                 </div>
                 <PriceChart data={series} positive={active.fcf >= 0} />
                 <dl className="mt-2 grid grid-cols-2 gap-3 text-sm">
-                  <div><dt className="text-xs text-text-secondary">Market Cap</dt><dd>{formatCompact(active.revenueGrowth)}</dd></div>
+                  <div><dt className="text-xs text-text-secondary">Revenue Growth</dt><dd>{formatCompact(active.revenueGrowth)}</dd></div>
                   <div><dt className="text-xs text-text-secondary">Sector</dt><dd>{active.sector}</dd></div>
-                  <div><dt className="text-xs text-text-secondary">P/E Ratio</dt><dd>{active.pe.toFixed(1)}</dd></div>
-                  <div><dt className="text-xs text-text-secondary">52W Range</dt><dd>{formatMoney(active.low52)} – {formatMoney(active.high52)}</dd></div>
-                  <div><dt className="text-xs text-text-secondary">EPS (TTM)</dt><dd>{formatMoney(active.eps)}</dd></div>
-                  <div><dt className="text-xs text-text-secondary">Dividend Yield</dt><dd>{active.dividendYield.toFixed(2)}%</dd></div>
                 </dl>
                 <h3 className="mt-4 text-sm font-semibold">Recent Developments</h3>
                 <ul className="mt-2 space-y-3">
@@ -372,7 +379,7 @@ export default function CompaniesPage() {
                 <div className="flex justify-between"><dt className="text-text-secondary">Revenue (TTM)</dt><dd>{active.ticker === "NVDA" ? "$118.7B" : "Placeholder"}</dd></div>
                 <div className="flex justify-between"><dt className="text-text-secondary">Net income (TTM)</dt><dd>{active.ticker === "NVDA" ? "$62.8B" : "Placeholder"}</dd></div>
                 <div className="flex justify-between"><dt className="text-text-secondary">Gross margin</dt><dd>{active.ticker === "NVDA" ? "75.0%" : "—"}</dd></div>
-                <div className="flex justify-between"><dt className="text-text-secondary">EPS (TTM)</dt><dd>{formatMoney(active.eps)}</dd></div>
+                <div className="flex justify-between"><dt className="text-text-secondary">Revenue Growth (TTM)</dt><dd>{formatMoney(active.revenueGrowth)}</dd></div>
               </dl>
             ) : null}
             {panelTab === "Filings" ? (
@@ -401,9 +408,9 @@ export default function CompaniesPage() {
             {active.name} trades on {active.exchange} and is grouped in {active.sector}. This full-page summary uses the same placeholder quote shown in the side panel. Live filings and financial statements stay on the existing API paths.
           </p>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div><dt className="text-xs text-text-secondary">Price</dt><dd>{formatMoney(active.fcf)}</dd></div>
-            <div><dt className="text-xs text-text-secondary">Market cap</dt><dd>{formatCompact(active.revenueGrowth)}</dd></div>
-            <div><dt className="text-xs text-text-secondary">P/E</dt><dd>{active.pe.toFixed(1)}</dd></div>
+            <div><dt className="text-xs text-text-secondary">FCF</dt><dd>{formatMoney(active.fcf)}</dd></div>
+            <div><dt className="text-xs text-text-secondary">Revenue Growth</dt><dd>{formatCompact(active.revenueGrowth)}</dd></div>
+            <div><dt className="text-xs text-text-secondary">Net Margin</dt><dd>{active.netMargin.toFixed(1)}%</dd></div>
             <div><dt className="text-xs text-text-secondary">Country</dt><dd>{active.country}</dd></div>
           </dl>
         </Modal>

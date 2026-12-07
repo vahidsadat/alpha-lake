@@ -66,3 +66,14 @@ export async function getSearchedCompanies(search: string|number){
     console.log("Transition error", error);
   }
 }
+
+
+export async function getAllCompanies(){
+  try{
+    const response = await fetch(`${API_BASE_URL}/v1/companies`, { method: 'GET'})
+    return response
+  }catch(error){
+    console.log("Transition error", error);
+  }
+  
+}

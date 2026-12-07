@@ -14,7 +14,12 @@ dbutils.widgets.text("tickers", "AAPL,MSFT")
 def run_pipeline():
 
     spark = get_spark_session()
-    tickers = ["AAPL", "MSFT"]
+    tickers = [
+        "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN",
+        "META", "TSLA", "AMD", "INTC", "CRM",
+        "WMT", "COST", "KO", "MCD", "NKE",
+        "JPM", "BAC", "XOM", "JNJ", "CAT"
+    ]
     destination  = "databricks"
     name = dbutils.widgets.get("sec_name")
     email = dbutils.widgets.get("sec_email")

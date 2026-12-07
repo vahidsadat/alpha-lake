@@ -1,13 +1,17 @@
 import argparse
 from src.ingestion.sec.client import get_company_facts
+from src.ingestion.sec.company import get_company_info,extract_company_info
 from ..storage.bronze import save_company_facts
 
 
 
 def run_bronze(tickers : list[str],name:str,email:str, destination: str):
     for ticker in tickers:
-        data = get_company_facts(ticker,name,email)
-        save_company_facts(ticker,data, destination)
+        data_fact = get_company_facts(ticker,name,email)
+        save_company_facts(ticker,data_fact, destination, "companyfacts")
+        data_info = get_company_info(ticker,name,email)
+        data_info = extract_company_info(data_info)
+        save_company_facts(ticker,data_info, destination, "companyinfo")
 
 def main():
 
