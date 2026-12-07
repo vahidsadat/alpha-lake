@@ -8,7 +8,7 @@ def validate_gold (df: DataFrame) -> None:
 
     invalid_count = df.filter(
         F.col("ticker").isNull()
-        | F.col("period_end_date").isNull()
+        | F.col("period_date").isNull()
         | F.col("fiscal_year").isNull()
         ).count()
 
