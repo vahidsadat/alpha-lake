@@ -22,7 +22,7 @@ def run_pipeline():
     destination  = "databricks"
     name = dbutils.widgets.get("sec_name")
     email = dbutils.widgets.get("sec_email")
-    tickers = [t.strip().upper() for t in dbutils.widgets.get("tickers").split(",") if t.strip()]
+    tickers = [t.strip().upper() for t in tickers]
     if not name or not email:
         raise ValueError(
             "SEC_NAME and SEC_EMAIL must be configured."
