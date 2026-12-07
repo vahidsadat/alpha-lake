@@ -34,8 +34,9 @@ def canonical_metric(df:DataFrame,output_name:str,preferred_metric:str,fallback_
 
 
 def annual_cash_flow_metrics(df:DataFrame) -> DataFrame:
-    capex_df = canonical_metric(df,"capex", "PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets")
-    operating_cf_df = canonical_metric(df,"operating_cash_flow", "NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")
+    annual_df = df.filter(F.col("filing_form").isin(["10-K","10-K/A"]))
+    capex_df = canonical_metric(annual_df,"capex", "PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets")
+    operating_cf_df = canonical_metric(annual_df,"operating_cash_flow", "NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")
     free_cash_flow_df = operating_cf_df.join(capex_df, ["ticker", "period_date"], "left").withColumn("free_cash_flow", F.col("operating_cash_flow") - F.col("capex")).orderBy(["ticker", "period_date"])
     return free_cash_flow_df
 

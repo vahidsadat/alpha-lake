@@ -10,12 +10,15 @@ load_dotenv()
 
 def main():
     spark = get_spark_session()
+#     tickers = [
+#     "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN",
+#     "META", "TSLA", "AMD", "INTC", "CRM",
+#     "WMT", "COST", "KO", "MCD", "NKE",
+#     "JPM", "BAC", "XOM", "JNJ", "CAT"
+# ]
     tickers = [
-    "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN",
-    "META", "TSLA", "AMD", "INTC", "CRM",
-    "WMT", "COST", "KO", "MCD", "NKE",
-    "JPM", "BAC", "XOM", "JNJ", "CAT"
-]
+        "MSFT"
+    ]
     destination  = "local"
     name = os.getenv("SEC_NAME")
     email = os.getenv("SEC_EMAIL")
