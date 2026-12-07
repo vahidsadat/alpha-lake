@@ -6,9 +6,16 @@ def validate_gold (df: DataFrame) -> None:
     if df.isEmpty():
         raise ValueError("DataFrame is empty")
 
-    null_key = df.filter(F.col("ticker").isNull() | F.col("period_date").isNull()| F.col("fiscal_year").isNull()).limit(1)
-    if not null_key.isEmpty():
-        raise ValueError("DataFrame contains null values in key columns: 'ticker' or 'period_date'")
+    invalid_count = df.filter(
+        F.col("ticker").isNull()
+        | F.col("period_end_date").isNull()
+        | F.col("fiscal_year").isNull()
+        ).count()
+
+    if invalid_count > 0:
+        raise ValueError(
+            f"Gold input contains {invalid_count} records with missing required fields"
+        )
 
     duplicates = (
         df.groupBy("ticker", "period_date")
