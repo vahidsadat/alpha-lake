@@ -57,7 +57,7 @@ def annual_net_income_revenue(df:DataFrame):
     return combined_df
 
 def annual_derived_metrics(df:DataFrame):
-    combined_df = annual_net_income_revenue(df)
+    combined_df = annual_net_income_revenue(df.filter(F.col("filling_form").isin(["10-K","10-K/A","10-Q"])))
     window = Window.partitionBy("ticker").orderBy(F.col("period_date"))
     combined_df = combined_df.withColumn("previous_assets", F.lag("assets").over(window))
     combined_df = combined_df.withColumn("average_assets", (F.col("assets") + F.col("previous_assets")) / 2)
