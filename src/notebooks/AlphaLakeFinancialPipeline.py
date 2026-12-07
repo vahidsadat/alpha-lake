@@ -8,7 +8,6 @@ from databricks.sdk.runtime import dbutils
 
 dbutils.widgets.text("sec_name", "")
 dbutils.widgets.text("sec_email", "")
-dbutils.widgets.text("tickers", "AAPL,MSFT")
 
 
 def run_pipeline():
