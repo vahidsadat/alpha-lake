@@ -14,12 +14,13 @@ def get_company_info(ticker:str,name:str, email:str):
     data = response.json()
     return data
 
-def extract_company_info(data: dict):
+def extract_company_info(ticker:str,data: dict):
     company_info = {
         "cik": data.get("cik"),
-        "entityType": data.get("entityType"),
+        "ticker": ticker,
+        "entity_type": data.get("entityType"),
         "sic": data.get("sic"),
-        "sector": data.get("ownerOrg"),
+        "sector": (''.join([i for i in data.get("ownerOrg") if not i.isdigit()])).strip(),
         "state_of_incorporation": data.get("stateOfIncorporation"),
     }
     return company_info

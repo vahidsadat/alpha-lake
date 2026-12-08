@@ -10,7 +10,7 @@ def run_bronze(tickers : list[str],name:str,email:str, destination: str):
         data_fact = get_company_facts(ticker,name,email)
         save_company_facts(ticker,data_fact, destination, "companyfacts")
         data_info = get_company_info(ticker,name,email)
-        data_info = extract_company_info(data_info)
+        data_info = extract_company_info(ticker,data_info)
         save_company_facts(ticker,data_info, destination, "companyinfo")
 
 def main():

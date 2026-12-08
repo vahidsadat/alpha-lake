@@ -6,7 +6,7 @@ STORAGE_PATH = {
     },
     "databricks" : {
         "bronze": "/Volumes/alphalake/raw/data/bronze/sec",
-        "silver": "alphalake.silver.financial_facts",
+        "silver": "alphalake.silver",
         "gold": "alphalake.gold",
     }
 }

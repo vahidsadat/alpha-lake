@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException,Query
 from fastapi.concurrency import run_in_threadpool
 import json
 import logging
-from src.ai.tools.financials import get_metrics,get_metrics_for_all_companies
+from src.ai.tools.financials import get_metrics
 
 
 
