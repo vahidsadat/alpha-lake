@@ -75,14 +75,13 @@ def write_company_info(spark,ticker:str,destination: str):
             (
                 df.writeTo(table_name)
                 .using("delta")
-                .partitionedBy("ticker")
+                .partitionBy("ticker")
                 .create()
             )
         else:
             (
                 df.write
                 .format("delta")
-                .partitionedBy("ticker")
                 .mode("overwrite")
                 .option(
                     "replaceWhere",
