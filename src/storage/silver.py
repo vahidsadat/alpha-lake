@@ -27,6 +27,7 @@ def write_financial_facts(df: DataFrame, ticker: str, destination: str):
                 df.writeTo(table_name)
                 .using("delta")
                 .partitionedBy("ticker")
+                .option("overwriteSchema", "true")
                 .create()
             )
         else:
