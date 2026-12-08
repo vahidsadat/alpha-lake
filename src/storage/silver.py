@@ -57,7 +57,6 @@ def write_company_info(spark,ticker:str,destination: str):
     ])
     bronz_path = f"{STORAGE_PATH[destination]['bronze']}/{ticker}/companyinfo.json"
     df = spark.read.option("multiline","true").json(bronz_path, schema=schema)
-    df.show()
     if destination == "local":
         silver_path = Path(f"{STORAGE_PATH[destination]['silver']}/company_info")
         silver_path.parent.mkdir(parents=True, exist_ok=True)
@@ -76,14 +75,14 @@ def write_company_info(spark,ticker:str,destination: str):
             (
                 df.writeTo(table_name)
                 .using("delta")
-                .partitionBy("ticker")
+                .partitionedBy("ticker")
                 .create()
             )
         else:
             (
                 df.write
                 .format("delta")
-                .partitionBy("ticker")
+                .partitionedBy("ticker")
                 .mode("overwrite")
                 .option(
                     "replaceWhere",
@@ -101,7 +100,7 @@ def read_silver(spark: SparkSession, destination: str , ticker: str | None = Non
         )
     elif destination == "databricks":
         df= spark.read.table(
-                    STORAGE_PATH[destination]['silver']
+                    STORAGE_PATH[destination]['silver']+ ".financial_facts"
                 )
     else:
         raise ValueError(f"Unknown destination: {destination}")
