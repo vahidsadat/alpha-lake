@@ -35,6 +35,7 @@ def write_financial_facts(df: DataFrame, ticker: str, destination: str):
                 df.write
                 .format("delta")
                 .mode("overwrite")
+                .option("overwriteSchema", "true")
                 .option(
                     "replaceWhere",
                     f"ticker = '{ticker}'"
