@@ -18,12 +18,12 @@ def run_gold(silver_df: DataFrame, destination: str):
     gold_df = gold_df.join(
             fiscal_year_map_df, ["ticker","period_date"], "left"
         )
-    validate_gold(gold_df)
+    valid_gild_df, invalid_gold_df = validate_gold(gold_df)
     print("Gold data quality checks passed.")
-    write_company_financials(gold_df, destination)
-    cash_flow_quality_df = cash_flow_quality(gold_df)
-    growth_metrics_df =  annual_growth_metrics(gold_df)
-    rolling_metrics_df = rolling_metrics(gold_df)
+    write_company_financials(valid_gild_df, destination)
+    cash_flow_quality_df = cash_flow_quality(valid_gild_df)
+    growth_metrics_df =  annual_growth_metrics(valid_gild_df)
+    rolling_metrics_df = rolling_metrics(valid_gild_df)
     write_cash_flow_quality_metrics(cash_flow_quality_df, destination)
     write_growth_metrics(growth_metrics_df,destination)
     write_rolling_metrics(rolling_metrics_df,destination)

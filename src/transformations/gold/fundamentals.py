@@ -6,14 +6,14 @@ def annual_duration_metrics_report(df:DataFrame,metric:str, output_name:str):
     report_df = df.filter(F.col("concept") == metric).filter(F.col("unit") == "USD")
     duration_diff = F.date_diff(F.col("period_end_date"), F.col("period_start_date"))
     report_df = report_df.withColumn("duration_diff", duration_diff)
-    annual_report_df = report_df.filter((F.col("duration_diff") > 350) & (F.col("duration_diff") < 380))
+    annual_report_df = report_df.filter(F.col("duration_diff").between(350, 380))
     annual_partition = Window.partitionBy(
         "ticker",
         "concept",
         "unit",
         "period_start_date",
         "period_end_date",
-    ).orderBy(F.col("filing_date").desc())
+    ).orderBy(F.col("filing_date").desc(), F.abs(F.col("duration_diff") - 365))
     annual_report_df = annual_report_df.withColumn("row_number", F.row_number().over(annual_partition)).filter(F.col("row_number") == 1)
     final_report_df = annual_report_df.select(
         F.col("ticker"),
