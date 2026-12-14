@@ -64,10 +64,10 @@ def annual_derived_metrics(df:DataFrame):
     combined_df = combined_df.withColumn("average_assets", (F.col("assets") + F.col("previous_assets")) / 2)
     combined_df = combined_df.withColumn("previous_equity", F.lag("equity").over(window))
     combined_df = combined_df.withColumn("average_equity", (F.col("equity") + F.col("previous_equity")) / 2)
-    combined_df = combined_df.withColumn("operating_margin", F.col("operating_income") / F.col("revenue"))
-    combined_df = combined_df.withColumn("net_profit_margin", F.col("net_income") / F.col("revenue"))
-    combined_df = combined_df.withColumn("return_on_assets", F.col("net_income") / F.col("average_assets"))
-    combined_df = combined_df.withColumn("return_on_equity", F.col("net_income") / F.col("average_equity"))
+    combined_df = combined_df.withColumn("operating_margin", F.try_divide(F.col("operating_income"),F.col("revenue")))
+    combined_df = combined_df.withColumn("net_profit_margin", F.try_divide(F.col("net_income"),F.col("revenue")))
+    combined_df = combined_df.withColumn("return_on_assets", F.try_divide(F.col("net_income"),F.col("average_assets")))
+    combined_df = combined_df.withColumn("return_on_equity", F.try_divide(F.col("net_income"),F.col("average_equity")))
     return combined_df.drop("previous_assets", "previous_equity", "average_assets", "average_equity").orderBy(F.col("ticker"), F.col("period_date"))
 
 

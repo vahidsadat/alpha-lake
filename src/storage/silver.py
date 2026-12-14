@@ -1,7 +1,6 @@
 from pathlib import Path
 from pyspark.sql import SparkSession, DataFrame, functions as F
 from .path import STORAGE_PATH
-from ..runtime.session import get_spark_session
 from pyspark.sql.types import StructType, StructField, StringType
 
 

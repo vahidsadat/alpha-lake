@@ -46,6 +46,7 @@ dependencies = [
     { name = "databricks-sql-connector" },
     { name = "edgartools" },
     { name = "fastapi", extra = ["standard"] },
+    { name = "fastapi-pagination" },
     { name = "openai" },
     { name = "pandas", version = "2.3.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "pandas", version = "3.0.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
@@ -83,6 +84,7 @@ requires-dist = [
     { name = "edgartools" },
     { name = "fastapi" },
     { name = "fastapi", extras = ["standard"] },
+    { name = "fastapi-pagination" },
     { name = "openai" },
     { name = "pandas" },
     { name = "psycopg2-binary" },
@@ -836,6 +838,20 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/c0/8a/2857421c2218426e9f7635f9796e4e4bb41116b4b96d2fdf0cf8ed9ab5ae/fastapi_cloud_cli-0.26.0.tar.gz", hash = "sha256:5fd64c26228c8ead803461e8b58ae64ffd586e960d97ab1fc848efac2d9539be", size = 126180, upload-time = "2026-09-10T16:52:14.522Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/30/96/0e527b3aa93c0ade8b4edc959eb064df49f816469d4781312374b4ce1bab/fastapi_cloud_cli-0.26.0-py3-none-any.whl", hash = "sha256:94029f92f3dc4289b376e1213f0d6cc7c30d4f32de7e47b5effc6dc754ab9ce9", size = 108653, upload-time = "2026-09-10T16:52:13.493Z" },
+]
+
+[[package]]
+name = "fastapi-pagination"
+version = "0.16.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "pydantic" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5c/78/9874fa1bbbc94345f64cbc6115cc7b2533ea9853c7933dc752627587b3f4/fastapi_pagination-0.16.4.tar.gz", hash = "sha256:ca4aa47c9de21c77745413ec3a7d75c9f2cc0a34d2c7868f89d1f37de079f97b", size = 681648, upload-time = "2026-12-02T14:42:22.733Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3b/e1/a63d1df37b55119d496f6743afc4e20fe87ee859bea83668362f9bc6564f/fastapi_pagination-0.16.4-py3-none-any.whl", hash = "sha256:8df67d1eaeb9d29b0c66a6340ec706f720294073790156e6b2afb728869c3244", size = 56506, upload-time = "2026-12-02T14:42:21.788Z" },
 ]
 
 [[package]]

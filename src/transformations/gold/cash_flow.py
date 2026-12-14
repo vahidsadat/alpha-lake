@@ -4,7 +4,7 @@ from pyspark.sql.window import Window
 
 def annual_duration_metrics_report(metric:str, output_name:str, df:DataFrame):
     
-    report_df = df.filter(df.concept == metric)
+    report_df = df.filter((df.concept == metric) & (F.col("unit") == "USD"))
     duration_diff = F.date_diff(F.col("period_end_date"), F.col("period_start_date"))
     report_df = report_df.withColumn("duration_diff", duration_diff)
     annual_report_df = report_df.filter((F.col("duration_diff") > 350) & (F.col("duration_diff") < 380))
@@ -35,7 +35,11 @@ def canonical_metric(df:DataFrame,output_name:str,preferred_metric:str,fallback_
 
 def annual_cash_flow_metrics(df:DataFrame) -> DataFrame:
     annual_df = df.filter(F.col("filing_form").isin(["10-K","10-K/A"]))
+    totol_ocf_df = annual_duration_metrics_report("NetCashProvidedByUsedInOperatingActivities", "operating_cash_flow_total", annual_df)
+    continuing_ocf_df = annual_duration_metrics_report("NetCashProvidedByUsedInOperatingActivitiesContinuingOperations", "operating_cash_flow_continuing", annual_df)
+    ocf_df = totol_ocf_df.join(continuing_ocf_df,on=["ticker", "period_date"], how="full_outer")
     capex_df = canonical_metric(annual_df,"capex", "PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets")
+    cash_flow_df = ocf_df.join(capex_df, on=["ticker", "period_date"], how="left")
     operating_cf_df = canonical_metric(annual_df,"operating_cash_flow", "NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")
     free_cash_flow_df = operating_cf_df.join(capex_df, ["ticker", "period_date"], "left").withColumn("free_cash_flow", F.col("operating_cash_flow") - F.col("capex")).orderBy(["ticker", "period_date"])
     return free_cash_flow_df

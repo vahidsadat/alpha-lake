@@ -1,5 +1,5 @@
 "use client";
-
+ 
 import { useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
@@ -13,90 +13,129 @@ import {
   Search,
   Star,
 } from "lucide-react";
-import PriceChart from "@/component/charts/price-chart";
 import CompanyMark from "@/component/ui/company-mark";
-import { Button, fieldClass, FilterChips, Modal, PageHeader, Panel, RangePills } from "@/component/ui/controls";
+import { Button, fieldClass, FilterChips, Modal, PageHeader, Panel } from "@/component/ui/controls";
 import DataTable, { type Column } from "@/component/ui/data-table";
-import {
-  COMPANY_EVENTS,
-  LISTED_COMPANIES,
-  PRICE_RANGES,
-  priceSeries,
-  type ListedCompany,
-} from "@/data/placeholder";
-import { cn, formatCompact, formatMoney, formatPct } from "@/utils/format";
-import {getAllCompanies} from "@/utils/api";
-
+import { COMPANY_EVENTS, type ListedCompany } from "@/data/placeholder";
+import { cn } from "@/utils/format";
+import { getAllCompanies } from "@/utils/api";
+ 
 const tabs = [
   { id: "all", label: "All Companies" },
-  { id: "us", label: "U.S. Listed" },
   { id: "sp500", label: "S&P 500" },
   { id: "nasdaq", label: "NASDAQ 100" },
   { id: "coverage", label: "My Coverage" },
 ];
-
+ 
+// The API sends ratios (0.064 = 6.4%). Intl multiplies by 100 itself, so keep raw ratios in state.
+const pctFmt = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const moneyFmt = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+ 
+const pct = (v: number | null) => (v == null ? "—" : pctFmt.format(v));
+const money = (v: number | null) => (v == null ? "—" : moneyFmt.format(v));
+const fmtDate = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "—";
+ 
+const toListedCompany = (r: any): ListedCompany => ({
+  cik: r.cik,
+  ticker: r.ticker,
+  name: r.company ?? r.ticker,
+  sector: r.sector ?? "Unknown",
+  exchange: (r.exchange ?? "Unknown").toUpperCase(),
+  periodDate: r.period_date ?? null,
+  revenue: r.revenue ?? null,
+  revenueGrowth: r.revenue_growth_yoy ?? null,
+  netMargin: r.net_profit_margin ?? null,
+  operatingMargin: r.operating_margin ?? null,
+  fcf: r.free_cash_flow ?? null,
+});
+ 
 export default function CompaniesPage() {
   const [companies, setCompanies] = useState<ListedCompany[]>([]);
-
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+ 
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState("All");
   const [cap, setCap] = useState("All");
-  const [country, setCountry] = useState("All");
   const [exchange, setExchange] = useState("All");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [selected, setSelected] = useState("NVDA");
+  const [selected, setSelected] = useState("");
   const [panelTab, setPanelTab] = useState("Overview");
-  const [range, setRange] = useState<(typeof PRICE_RANGES)[number]>("1D");
-  const [stars, setStars] = useState<string[]>([""]);
+  const [stars, setStars] = useState<string[]>([]);
   const [menu, setMenu] = useState<string | null>(null);
   const [fullPage, setFullPage] = useState(false);
-
-  const sectors = ["All", ...Array.from(new Set(companies.map((company) => company.sector)))];
-  const countries = ["All", ...Array.from(new Set(companies.map((company) => company.country)))];
-
+ 
+  const sectors = ["All", ...Array.from(new Set(companies.map((c) => c.sector)))];
+  const exchanges = ["All", ...Array.from(new Set(companies.map((c) => c.exchange)))];
+ 
   const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
     return companies.filter((company) => {
-      if (tab === "us" && company.country !== "United States") return false;
+      const rev = company.revenue ?? 0;
       if (sector !== "All" && company.sector !== sector) return false;
-      if (country !== "All" && company.country !== country) return false;
       if (exchange !== "All" && company.exchange !== exchange) return false;
-      if (cap === "Mega" && company.revenue < 200e9) return false;
-      if (cap === "Large" && (company.revenue < 10e9 || company.revenue >= 200e9)) return false;
-      if (cap === "Mid" && company.revenue >= 10e9) return false;
-      const needle = query.trim().toLowerCase();
+      if (cap === "Mega" && rev < 200e9) return false;
+      if (cap === "Large" && (rev < 10e9 || rev >= 200e9)) return false;
+      if (cap === "Mid" && rev >= 10e9) return false;
       if (!needle) return true;
-      return company.name.toLowerCase().includes(needle) || company.ticker.toLowerCase().includes(needle);
+      return (
+        company.name.toLowerCase().includes(needle) ||
+        company.ticker.toLowerCase().includes(needle) ||
+        (company.cik ?? "").toLowerCase().includes(needle)
+      );
     });
-  }, [cap, country, exchange, query, sector, tab]);
-
+  }, [companies, cap, exchange, query, sector]);
+ 
   useEffect(() => {
     setPage(1);
-  }, [tab, query, sector, cap, country, exchange, pageSize]);
-
+  }, [tab, query, sector, cap, exchange, pageSize]);
+ 
   useEffect(() => {
-    const fetchAllCompanies = async () => {
-      const response = await getAllCompanies();
-      if (response) {
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await getAllCompanies(); // undefined on network error
+        if (cancelled) return;
+        if (!response?.ok) {
+          setError("Could not load companies. Check that the API is running and try again.");
+          return;
+        }
         const data = await response.json();
-        console.log("Fetched companies:", data);
-        setCompanies(data);
+        if (cancelled) return;
+        setCompanies((data.result ?? []).map(toListedCompany));
+      } catch {
+        if (!cancelled) setError("Could not read the companies response.");
+      } finally {
+        if (!cancelled) setLoading(false);
       }
+    })();
+    return () => {
+      cancelled = true;
     };
-    fetchAllCompanies();
   }, []);
+ 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, pages);
   const start = (safePage - 1) * pageSize;
   const rows = filtered.slice(start, start + pageSize);
-  const active = LISTED_COMPANIES.find((company) => company.ticker === selected) ?? filtered[0];
-  const series = active ? priceSeries(range, active.fcf, active.fcf) : [];
-
+  const active = companies.find((company) => company.ticker === selected) ?? filtered[0];
+ 
   function toggleStar(ticker: string) {
     setStars((current) => (current.includes(ticker) ? current.filter((item) => item !== ticker) : [...current, ticker]));
   }
-
+ 
   const columns = useMemo<Column<ListedCompany>[]>(
     () => [
       {
@@ -120,46 +159,59 @@ export default function CompaniesPage() {
         sortValue: (row) => row.ticker,
         render: (row) => <span className="rounded-md bg-[#10233D] px-2 py-1 text-xs">{row.ticker}</span>,
       },
-      { key: "sector", header: "Sector", sortable: true, sortValue: (row) => row.sector, render: (row) => <span className="text-text-secondary">{row.sector}</span> },
+      {
+        key: "sector",
+        header: "Sector",
+        sortable: true,
+        sortValue: (row) => row.sector,
+        render: (row) => <span className="text-text-secondary">{row.sector}</span>,
+      },
+      {
+        key: "exchange",
+        header: "Exchange",
+        sortable: true,
+        sortValue: (row) => row.exchange,
+        render: (row) => <span className="text-text-secondary">{row.exchange}</span>,
+      },
       {
         key: "revenue",
-        header: "Revenue (TTM)",
+        header: "Revenue (FY)",
         align: "right",
         sortable: true,
-        sortValue: (row) => row.revenue,
-        render: (row) => formatPct(row.revenue),
+        sortValue: (row) => row.revenue ?? -Infinity,
+        render: (row) => money(row.revenue),
       },
       {
         key: "revenuegrowth",
         header: "Revenue Growth",
         align: "right",
         sortable: true,
-        sortValue: (row) => row.revenueGrowth,
-        render: (row) => formatPct(row.revenueGrowth),
+        sortValue: (row) => row.revenueGrowth ?? -Infinity,
+        render: (row) => pct(row.revenueGrowth),
       },
       {
         key: "net_margin",
         header: "Net Margin",
         align: "right",
         sortable: true,
-        sortValue: (row) => row.netMargin,
-        render: (row) => formatPct(row.netMargin),
+        sortValue: (row) => row.netMargin ?? -Infinity,
+        render: (row) => pct(row.netMargin),
       },
       {
         key: "operating_margin",
         header: "Operating Margin",
         align: "right",
         sortable: true,
-        sortValue: (row) => row.operatingMargin,
-        render: (row) => formatPct(row.operatingMargin),
+        sortValue: (row) => row.operatingMargin ?? -Infinity,
+        render: (row) => pct(row.operatingMargin),
       },
       {
         key: "fcf",
-        header: "FCF(TTM)",
+        header: "FCF (FY)",
         align: "right",
         sortable: true,
-        sortValue: (row) => row.fcf,
-        render: (row) => formatPct(row.fcf),
+        sortValue: (row) => row.fcf ?? -Infinity,
+        render: (row) => money(row.fcf),
       },
       {
         key: "actions",
@@ -210,14 +262,16 @@ export default function CompaniesPage() {
     ],
     [menu, stars],
   );
-
-  const events = active?.ticker === "NVDA"
-    ? COMPANY_EVENTS
-    : [
-        { id: "a", title: `${active?.ticker ?? ""} – latest filing processed`, time: "1 day ago", kind: "earnings" as const },
-        { id: "b", title: `Analyst note published on ${active?.name ?? "this company"}`, time: "2 days ago", kind: "note" as const },
-      ];
-
+ 
+  // Placeholder activity feed until a real news/filings endpoint exists.
+  const events =
+    active?.ticker === "NVDA"
+      ? COMPANY_EVENTS
+      : [
+          { id: "a", title: `${active?.ticker ?? ""} – latest filing processed`, time: "1 day ago", kind: "earnings" as const },
+          { id: "b", title: `Analyst note published on ${active?.name ?? "this company"}`, time: "2 days ago", kind: "note" as const },
+        ];
+ 
   return (
     <main className="space-y-4 p-4 md:p-6">
       <PageHeader
@@ -228,18 +282,19 @@ export default function CompaniesPage() {
       <FilterChips options={tabs} value={tab} onChange={setTab} />
       <div className="flex flex-wrap items-center gap-2">
         <select className={`${fieldClass} w-auto`} aria-label="Sector" value={sector} onChange={(event) => setSector(event.target.value)}>
-          {sectors.map((option) => <option key={option} value={option}>{option === "All" ? "Sector: All" : option}</option>)}
-        </select>
-        <select className={`${fieldClass} w-auto`} aria-label="Market cap" value={cap} onChange={(event) => setCap(event.target.value)}>
-          {["All", "Mega", "Large", "Mid"].map((option) => (
-            <option key={option} value={option}>{option === "All" ? "Market Cap: All" : option}</option>
+          {sectors.map((option) => (
+            <option key={option} value={option}>{option === "All" ? "Sector: All" : option}</option>
           ))}
         </select>
-        <select className={`${fieldClass} w-auto`} aria-label="Country" value={country} onChange={(event) => setCountry(event.target.value)}>
-          {countries.map((option) => <option key={option} value={option}>{option === "All" ? "Country: All" : option}</option>)}
+        <select className={`${fieldClass} w-auto`} aria-label="Revenue" value={cap} onChange={(event) => setCap(event.target.value)}>
+          {["All", "Mega", "Large", "Mid"].map((option) => (
+            <option key={option} value={option}>{option === "All" ? "Revenue: All" : option}</option>
+          ))}
         </select>
         <select className={`${fieldClass} w-auto`} aria-label="Exchange" value={exchange} onChange={(event) => setExchange(event.target.value)}>
-          {["All", "NASDAQ", "NYSE"].map((option) => <option key={option} value={option}>{option === "All" ? "Exchange: All" : option}</option>)}
+          {exchanges.map((option) => (
+            <option key={option} value={option}>{option === "All" ? "Exchange: All" : option}</option>
+          ))}
         </select>
         <button
           type="button"
@@ -247,7 +302,6 @@ export default function CompaniesPage() {
           onClick={() => {
             setSector("All");
             setCap("All");
-            setCountry("All");
             setExchange("All");
             setQuery("");
           }}
@@ -255,7 +309,7 @@ export default function CompaniesPage() {
           Clear Filters
         </button>
       </div>
-
+ 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Panel>
           <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -273,7 +327,11 @@ export default function CompaniesPage() {
               Showing {filtered.length ? start + 1 : 0}–{Math.min(start + pageSize, filtered.length)} of {filtered.length} companies
             </p>
           </div>
-          {rows.length ? (
+          {loading ? (
+            <p className="px-4 py-12 text-center text-sm text-text-secondary">Loading companies…</p>
+          ) : error ? (
+            <p className="px-4 py-12 text-center text-sm text-loss">{error}</p>
+          ) : rows.length ? (
             <DataTable
               columns={columns}
               rows={rows}
@@ -292,11 +350,19 @@ export default function CompaniesPage() {
                 value={pageSize}
                 onChange={(event) => setPageSize(Number(event.target.value))}
               >
-                {[10, 25, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+                {[10, 25, 50].map((size) => (
+                  <option key={size} value={size}>{size}</option>
+                ))}
               </select>
             </label>
             <div className="flex items-center gap-1">
-              <button type="button" aria-label="Previous page" className="rounded-md p-1 hover:bg-card-hover disabled:opacity-40" disabled={safePage === 1} onClick={() => setPage(safePage - 1)}>
+              <button
+                type="button"
+                aria-label="Previous page"
+                className="rounded-md p-1 hover:bg-card-hover disabled:opacity-40"
+                disabled={safePage === 1}
+                onClick={() => setPage(safePage - 1)}
+              >
                 <ChevronLeft size={16} />
               </button>
               {Array.from({ length: pages }, (_, index) => index + 1).slice(0, 5).map((number) => (
@@ -309,13 +375,19 @@ export default function CompaniesPage() {
                   {number}
                 </button>
               ))}
-              <button type="button" aria-label="Next page" className="rounded-md p-1 hover:bg-card-hover disabled:opacity-40" disabled={safePage === pages} onClick={() => setPage(safePage + 1)}>
+              <button
+                type="button"
+                aria-label="Next page"
+                className="rounded-md p-1 hover:bg-card-hover disabled:opacity-40"
+                disabled={safePage === pages}
+                onClick={() => setPage(safePage + 1)}
+              >
                 <ChevronRight size={16} />
               </button>
             </div>
           </div>
         </Panel>
-
+ 
         {active ? (
           <Panel className="p-4">
             <div className="flex items-start justify-between gap-3">
@@ -326,7 +398,12 @@ export default function CompaniesPage() {
                   <div className="text-xs text-text-secondary">{active.name}</div>
                 </div>
               </div>
-              <button type="button" aria-label="Save company" className={stars.includes(active.ticker) ? "text-primary" : "text-text-secondary"} onClick={() => toggleStar(active.ticker)}>
+              <button
+                type="button"
+                aria-label="Save company"
+                className={stars.includes(active.ticker) ? "text-primary" : "text-text-secondary"}
+                onClick={() => toggleStar(active.ticker)}
+              >
                 <Star size={18} fill={stars.includes(active.ticker) ? "currentColor" : "none"} />
               </button>
             </div>
@@ -342,26 +419,32 @@ export default function CompaniesPage() {
                 </button>
               ))}
             </div>
+ 
             {panelTab === "Overview" ? (
               <div className="pt-4">
-                <div className="text-3xl font-semibold">{formatMoney(active.fcf)}</div>
-                <div className={active.fcf >= 0 ? "text-sm text-gain" : "text-sm text-loss"}>
-                  {formatPct(active.fcf)} ({formatMoney(Math.abs((active.fcf * active.fcf) / (100 + active.fcf)))})
+                <div className="text-3xl font-semibold">{money(active.revenue)}</div>
+                <div className="text-xs text-text-secondary">Revenue (FY)</div>
+                <div className={(active.revenueGrowth ?? 0) >= 0 ? "mt-1 text-sm text-gain" : "mt-1 text-sm text-loss"}>
+                  {pct(active.revenueGrowth)} year over year
                 </div>
-                <p className="mt-1 text-xs text-text-secondary">Nov 17, 2026, 4:00 PM UTC</p>
-                <div className="mt-3">
-                  <RangePills options={PRICE_RANGES} value={range} onChange={(value) => setRange(value as typeof range)} />
-                </div>
-                <PriceChart data={series} positive={active.fcf >= 0} />
-                <dl className="mt-2 grid grid-cols-2 gap-3 text-sm">
-                  <div><dt className="text-xs text-text-secondary">Revenue Growth</dt><dd>{formatCompact(active.revenueGrowth)}</dd></div>
+                <p className="mt-1 text-xs text-text-secondary">Period ending {fmtDate(active.periodDate)}</p>
+                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                  <div><dt className="text-xs text-text-secondary">Net Margin</dt><dd>{pct(active.netMargin)}</dd></div>
+                  <div><dt className="text-xs text-text-secondary">Operating Margin</dt><dd>{pct(active.operatingMargin)}</dd></div>
+                  <div><dt className="text-xs text-text-secondary">FCF (FY)</dt><dd>{money(active.fcf)}</dd></div>
                   <div><dt className="text-xs text-text-secondary">Sector</dt><dd>{active.sector}</dd></div>
                 </dl>
                 <h3 className="mt-4 text-sm font-semibold">Recent Developments</h3>
                 <ul className="mt-2 space-y-3">
                   {events.map((event) => (
                     <li key={event.id} className="flex gap-2 text-sm">
-                      {event.kind === "earnings" ? <BarChart3 size={16} className="mt-0.5 text-gain" /> : event.kind === "product" ? <LineChart size={16} className="mt-0.5 text-accent" /> : <Newspaper size={16} className="mt-0.5 text-primary" />}
+                      {event.kind === "earnings" ? (
+                        <BarChart3 size={16} className="mt-0.5 text-gain" />
+                      ) : event.kind === "product" ? (
+                        <LineChart size={16} className="mt-0.5 text-accent" />
+                      ) : (
+                        <Newspaper size={16} className="mt-0.5 text-primary" />
+                      )}
                       <span>
                         <span className="block text-white">{event.title}</span>
                         <span className="text-xs text-text-secondary">{event.time}</span>
@@ -374,14 +457,17 @@ export default function CompaniesPage() {
                 </Button>
               </div>
             ) : null}
+ 
             {panelTab === "Financials" ? (
               <dl className="space-y-3 pt-4 text-sm">
-                <div className="flex justify-between"><dt className="text-text-secondary">Revenue (TTM)</dt><dd>{active.ticker === "NVDA" ? "$118.7B" : "Placeholder"}</dd></div>
-                <div className="flex justify-between"><dt className="text-text-secondary">Net income (TTM)</dt><dd>{active.ticker === "NVDA" ? "$62.8B" : "Placeholder"}</dd></div>
-                <div className="flex justify-between"><dt className="text-text-secondary">Gross margin</dt><dd>{active.ticker === "NVDA" ? "75.0%" : "—"}</dd></div>
-                <div className="flex justify-between"><dt className="text-text-secondary">Revenue Growth (TTM)</dt><dd>{formatMoney(active.revenueGrowth)}</dd></div>
+                <div className="flex justify-between"><dt className="text-text-secondary">Revenue (FY)</dt><dd>{money(active.revenue)}</dd></div>
+                <div className="flex justify-between"><dt className="text-text-secondary">Revenue Growth (YoY)</dt><dd>{pct(active.revenueGrowth)}</dd></div>
+                <div className="flex justify-between"><dt className="text-text-secondary">Operating Margin</dt><dd>{pct(active.operatingMargin)}</dd></div>
+                <div className="flex justify-between"><dt className="text-text-secondary">Net Margin</dt><dd>{pct(active.netMargin)}</dd></div>
+                <div className="flex justify-between"><dt className="text-text-secondary">Free Cash Flow (FY)</dt><dd>{money(active.fcf)}</dd></div>
               </dl>
             ) : null}
+ 
             {panelTab === "Filings" ? (
               <ul className="space-y-3 pt-4 text-sm">
                 {["10-Q", "10-K", "8-K"].map((form) => (
@@ -393,28 +479,35 @@ export default function CompaniesPage() {
                 ))}
               </ul>
             ) : null}
+ 
             {panelTab === "News" ? (
               <ul className="space-y-3 pt-4 text-sm text-text-secondary">
-                <li className="flex gap-2"><Newspaper size={14} className="mt-0.5" /> Coverage note for {active.name}. Figures on this tab are placeholders.</li>
+                <li className="flex gap-2">
+                  <Newspaper size={14} className="mt-0.5" /> Coverage note for {active.name}. News is not connected yet.
+                </li>
               </ul>
             ) : null}
           </Panel>
         ) : null}
       </div>
-
+ 
       {fullPage && active ? (
         <Modal title={`${active.ticker} · ${active.name}`} onClose={() => setFullPage(false)}>
           <p className="text-sm leading-6 text-text-secondary">
-            {active.name} trades on {active.exchange} and is grouped in {active.sector}. This full-page summary uses the same placeholder quote shown in the side panel. Live filings and financial statements stay on the existing API paths.
+            {active.name} trades on {active.exchange} and is grouped in {active.sector}. Figures are for the fiscal period ending{" "}
+            {fmtDate(active.periodDate)}.
           </p>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div><dt className="text-xs text-text-secondary">FCF</dt><dd>{formatMoney(active.fcf)}</dd></div>
-            <div><dt className="text-xs text-text-secondary">Revenue Growth</dt><dd>{formatCompact(active.revenueGrowth)}</dd></div>
-            <div><dt className="text-xs text-text-secondary">Net Margin</dt><dd>{active.netMargin.toFixed(1)}%</dd></div>
-            <div><dt className="text-xs text-text-secondary">Country</dt><dd>{active.country}</dd></div>
+            <div><dt className="text-xs text-text-secondary">Revenue (FY)</dt><dd>{money(active.revenue)}</dd></div>
+            <div><dt className="text-xs text-text-secondary">FCF (FY)</dt><dd>{money(active.fcf)}</dd></div>
+            <div><dt className="text-xs text-text-secondary">Revenue Growth</dt><dd>{pct(active.revenueGrowth)}</dd></div>
+            <div><dt className="text-xs text-text-secondary">Net Margin</dt><dd>{pct(active.netMargin)}</dd></div>
+            <div><dt className="text-xs text-text-secondary">Operating Margin</dt><dd>{pct(active.operatingMargin)}</dd></div>
+            <div><dt className="text-xs text-text-secondary">CIK</dt><dd>{active.cik}</dd></div>
           </dl>
         </Modal>
       ) : null}
     </main>
   );
 }
+ 

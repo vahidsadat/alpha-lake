@@ -28,6 +28,7 @@ src/db/repositories.py
 src/db/schemas.py
 src/ingestion/sec/__init__.py
 src/ingestion/sec/client.py
+src/ingestion/sec/company.py
 src/ingestion/sec/ticker.py
 src/notebooks/AlphaLakeFinancialPipeline.py
 src/pipelines/__init__.py
@@ -52,5 +53,6 @@ src/transformations/gold/fundamentals.py
 src/transformations/gold/growth.py
 src/transformations/gold/rolling.py
 src/transformations/silver/__init__.py
+src/transformations/silver/metrics.py
 src/transformations/silver/sec_facts.py
 tests/test_transform_sec_facts.py

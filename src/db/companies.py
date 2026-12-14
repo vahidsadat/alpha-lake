@@ -125,12 +125,12 @@ class CompanyRepository:
             FROM alphalake.companies 
             ORDER BY company ASC
         """
-        conversation = []
+        companies = []
         with self.client.engine.connect() as connection:
             result = connection.execute(text(select_query)).mappings().all()
             for row in result:
-                conversation.append({"cik": row["cik"], "company": row["company"],"ticker": row["ticker"], "updated_at": row["updated_at"]})
-        return conversation
+                companies.append({"cik": row["cik"], "company": row["company"],"ticker": row["ticker"],"exchange": row["exchange"], "updated_at": row["updated_at"]})
+        return companies
 
     def add_companies(self, companies: list[dict]):
             insert_query = """

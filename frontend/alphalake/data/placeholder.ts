@@ -1,34 +1,35 @@
 export type ListedCompany = {
+  cik: string;
   ticker: string;
   name: string;
   sector: string;
-  country: string;
-  exchange: "NASDAQ" | "NYSE";
-  revenue: number;
-  revenueGrowth: number;
-  netMargin: number;
-  operatingMargin: number;
-  fcf: number;
+  exchange: string;
+  periodDate: string;
+  revenue: number | null;
+  revenueGrowth: number | null;
+  netMargin: number | null;
+  operatingMargin: number | null;
+  fcf: number | null;
 };
 
-export const LISTED_COMPANIES: ListedCompany[] = [
-  { ticker: "NVDA", name: "NVIDIA Corporation", sector: "Technology", country: "United States", exchange: "NASDAQ",revenue:1, revenueGrowth: 1.22e12, netMargin: 496.56, operatingMargin: 1.5,fcf: 1},
-  { ticker: "MSFT", name: "Microsoft Corporation", sector: "Technology", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 3.35e12, netMargin: 450.26, operatingMargin: 0.81, fcf: 1},
-  { ticker: "AAPL", name: "Apple Inc.", sector: "Technology", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 2.69e12, netMargin: 270.41, operatingMargin: 0.63, fcf: 1},
-  { ticker: "AMZN", name: "Amazon.com, Inc.", sector: "Consumer Discretionary", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 2.31e12, netMargin: 220.77, operatingMargin: -0.52, fcf: 1},
-  { ticker: "GOOGL", name: "Alphabet Inc.", sector: "Communication Services", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 2.14e12, netMargin: 172.08, operatingMargin: 1.37, fcf: 1},
-  { ticker: "META", name: "Meta Platforms, Inc.", sector: "Communication Services", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 867.68e9, netMargin: 341.76, operatingMargin: 1.37, fcf: 1},
-  { ticker: "TSLA", name: "Tesla, Inc.", sector: "Consumer Discretionary", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 770.38e9, netMargin: 242.68, operatingMargin: -1.09, fcf: 1},
-  { ticker: "INTC", name: "Intel Corporation", sector: "Technology", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 226.88e9, netMargin: 53.1, operatingMargin: -0.95, fcf: 1},
-  { ticker: "NFLX", name: "Netflix, Inc.", sector: "Communication Services", country: "United States", exchange: "NASDAQ", revenue:1, revenueGrowth: 289.68e9, netMargin: 681.79, operatingMargin: 2.08, fcf: 1},
-  { ticker: "COST", name: "Costco Wholesale Corporation", sector: "Consumer Staples", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 406.18e9, netMargin: 918.64, operatingMargin: 0.74, fcf: 1},
-  { ticker: "JPM", name: "JPMorgan Chase & Co.", sector: "Financials", country: "United States", exchange: "NYSE",revenue:1,  revenueGrowth: 680e9, netMargin: 241.12, operatingMargin: 0.42, fcf: 1},
-  { ticker: "JNJ", name: "Johnson & Johnson", sector: "Healthcare", country: "United States", exchange: "NYSE", revenue:1, revenueGrowth: 380e9, netMargin: 156.4, operatingMargin: -0.18, fcf: 1},
-  { ticker: "AVGO", name: "Broadcom Inc.", sector: "Technology", country: "United States", exchange: "NASDAQ", revenue:1, revenueGrowth: 790e9, netMargin: 171.22, operatingMargin: 1.12, fcf: 1},
-  { ticker: "AMD", name: "Advanced Micro Devices, Inc.", sector: "Technology", country: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 220e9, netMargin: 142.55, operatingMargin: -0.66, fcf: 1},
-  { ticker: "ASML", name: "ASML Holding N.V.", sector: "Technology", country: "Netherlands", exchange: "NASDAQ", revenue:1, revenueGrowth: 290e9, netMargin: 724.1, operatingMargin: 0.54, fcf: 1},
-  { ticker: "SAP", name: "SAP SE", sector: "Technology", country: "Germany", exchange: "NYSE", revenue:1, revenueGrowth: 250e9, netMargin: 230.4, operatingMargin: 0.22, fcf: 1},
-];
+// export const LISTED_COMPANIES: ListedCompany[] = [
+//   { ticker: "NVDA", name: "NVIDIA Corporation", sector: "Technology", us_state: "United States", exchange: "NASDAQ",revenue:1, revenueGrowth: 1.22e12, netMargin: 496.56, operatingMargin: 1.5,fcf: 1},
+//   { ticker: "MSFT", name: "Microsoft Corporation", sector: "Technology", us_state: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 3.35e12, netMargin: 450.26, operatingMargin: 0.81, fcf: 1},
+//   { ticker: "AAPL", name: "Apple Inc.", sector: "Technology", us_state: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 2.69e12, netMargin: 270.41, operatingMargin: 0.63, fcf: 1},
+//   { ticker: "AMZN", name: "Amazon.com, Inc.", sector: "Consumer Discretionary", us_state: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 2.31e12, netMargin: 220.77, operatingMargin: -0.52, fcf: 1},
+//   { ticker: "GOOGL", name: "Alphabet Inc.", sector: "Communication Services", us_state: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 2.14e12, netMargin: 172.08, operatingMargin: 1.37, fcf: 1},
+//   { ticker: "META", name: "Meta Platforms, Inc.", sector: "Communication Services", us_state: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 867.68e9, netMargin: 341.76, operatingMargin: 1.37, fcf: 1},
+//   { ticker: "TSLA", name: "Tesla, Inc.", sector: "Consumer Discretionary", us_state: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 770.38e9, netMargin: 242.68, operatingMargin: -1.09, fcf: 1},
+//   { ticker: "INTC", name: "Intel Corporation", sector: "Technology", us_state: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 226.88e9, netMargin: 53.1, operatingMargin: -0.95, fcf: 1},
+//   { ticker: "NFLX", name: "Netflix, Inc.", sector: "Communication Services", us_state: "United States", exchange: "NASDAQ", revenue:1, revenueGrowth: 289.68e9, netMargin: 681.79, operatingMargin: 2.08, fcf: 1},
+//   { ticker: "COST", name: "Costco Wholesale Corporation", sector: "Consumer Staples", us_state: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 406.18e9, netMargin: 918.64, operatingMargin: 0.74, fcf: 1},
+//   { ticker: "JPM", name: "JPMorgan Chase & Co.", sector: "Financials", us_state: "United States", exchange: "NYSE",revenue:1,  revenueGrowth: 680e9, netMargin: 241.12, operatingMargin: 0.42, fcf: 1},
+//   { ticker: "JNJ", name: "Johnson & Johnson", sector: "Healthcare", us_state: "United States", exchange: "NYSE", revenue:1, revenueGrowth: 380e9, netMargin: 156.4, operatingMargin: -0.18, fcf: 1},
+//   { ticker: "AVGO", name: "Broadcom Inc.", sector: "Technology", us_state: "United States", exchange: "NASDAQ", revenue:1, revenueGrowth: 790e9, netMargin: 171.22, operatingMargin: 1.12, fcf: 1},
+//   { ticker: "AMD", name: "Advanced Micro Devices, Inc.", sector: "Technology", us_state: "United States", exchange: "NASDAQ",revenue:1,  revenueGrowth: 220e9, netMargin: 142.55, operatingMargin: -0.66, fcf: 1},
+//   { ticker: "ASML", name: "ASML Holding N.V.", sector: "Technology", us_state: "Netherlands", exchange: "NASDAQ", revenue:1, revenueGrowth: 290e9, netMargin: 724.1, operatingMargin: 0.54, fcf: 1},
+//   { ticker: "SAP", name: "SAP SE", sector: "Technology", us_state: "Germany", exchange: "NYSE", revenue:1, revenueGrowth: 250e9, netMargin: 230.4, operatingMargin: 0.22, fcf: 1},
+// ];
 
 export type WatchItem = {
   ticker: string;

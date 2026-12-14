@@ -19,4 +19,5 @@ Requires-Dist: fastapi[standard]
 Requires-Dist: websocket-client
 Requires-Dist: sqlalchemy
 Requires-Dist: psycopg2-binary
+Requires-Dist: fastapi-pagination
 Dynamic: license-file
