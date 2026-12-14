@@ -1,4 +1,4 @@
-from databricks import sql
+
 import os
 from dotenv import load_dotenv
 import pandas as pd
@@ -44,6 +44,7 @@ ALLOWED_FIELDS = {
 }
 
 def _run_query(query: str, parameters: dict) -> pd.DataFrame:
+    from databricks import sql
     with sql.connect(
         server_hostname=os.getenv("DATABRICKS_HOST"),
         http_path=os.getenv("HTTP_PATH"),
