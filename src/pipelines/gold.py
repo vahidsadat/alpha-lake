@@ -9,7 +9,7 @@ from ..storage.gold import write_company_financials , write_cash_flow_quality_me
 from ..quality.gold import validate_gold
 
 def run_gold(silver_df: DataFrame, destination: str):
-    gold_df = annual_metrics(silver_df)
+    gold_df = annual_metrics(silver_df,destination)
     fiscal_year_map_df = fiscal_year_map(silver_df)
     gold_df = gold_df.join(
             fiscal_year_map_df, ["ticker","period_date"], "left"
