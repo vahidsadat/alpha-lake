@@ -18,6 +18,14 @@ def run_gold(silver_df: DataFrame, destination: str):
         )
     valid_gold_df, invalid_gold_df = validate_gold(gold_df)
     print("Gold data quality checks passed.")
+    total = gold_df.count()
+    valid = valid_gold_df.count()
+    rejected = invalid_gold_df.count()
+
+    print(f"Gold validation: {total} records")
+    print(f"Valid: {valid}")
+    print(f"Rejected: {rejected}")
+    print(f"Rejection rate: {rejected / total:.1%}")
     write_company_financials(valid_gold_df, destination)
     gold_df.groupBy("ticker").agg(
     F.count("*").alias("total_rows"),
