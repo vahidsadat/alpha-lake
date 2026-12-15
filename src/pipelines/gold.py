@@ -19,14 +19,22 @@ def run_gold(silver_df: DataFrame, destination: str):
     valid_gold_df, invalid_gold_df = validate_gold(gold_df)
     print("Gold data quality checks passed.")
     write_company_financials(valid_gold_df, destination)
-    print("BEFORE VALIDATION")
-    gold_df.groupBy("ticker").count().orderBy("ticker").show(100)
-
-    print("AFTER VALIDATION")
-    valid_gold_df.groupBy("ticker").count().orderBy("ticker").show(100)
-
-    print("REJECTED RECORDS")
-    invalid_gold_df.groupBy("ticker").count().orderBy("ticker").show(100)
+    gold_df.groupBy("ticker").agg(
+    F.count("*").alias("total_rows"),
+    F.sum(F.col("fiscal_year").isNull().cast("int")).alias("null_fiscal_year"),
+    F.sum(F.col("period_date").isNull().cast("int")).alias("null_period_date"),
+    F.sum(F.col("cik").isNull().cast("int")).alias("null_cik")
+    ).orderBy("ticker").show(100)
+    gold_df.groupBy(
+    "ticker", "fiscal_year"
+    ).count().filter(
+        F.col("count") > 1
+    ).orderBy("ticker", "fiscal_year").show(100)
+    gold_df.groupBy(
+    "ticker", "period_date"
+    ).count().filter(
+        F.col("count") > 1
+    ).orderBy("ticker", "period_date").show(100)
     cash_flow_quality_df = cash_flow_quality(valid_gold_df)
     growth_metrics_df =  annual_growth_metrics(valid_gold_df)
     rolling_metrics_df = rolling_metrics(valid_gold_df)
