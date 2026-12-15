@@ -27,22 +27,24 @@ def run_gold(silver_df: DataFrame, destination: str):
     print(f"Rejected: {rejected}")
     print(f"Rejection rate: {rejected / total:.1%}")
     write_company_financials(valid_gold_df, destination)
-    gold_df.groupBy("ticker").agg(
-    F.count("*").alias("total_rows"),
-    F.sum(F.col("fiscal_year").isNull().cast("int")).alias("null_fiscal_year"),
-    F.sum(F.col("period_date").isNull().cast("int")).alias("null_period_date"),
-    F.sum(F.col("cik").isNull().cast("int")).alias("null_cik")
-    ).orderBy("ticker").show(100)
-    gold_df.groupBy(
-    "ticker", "fiscal_year"
-    ).count().filter(
-        F.col("count") > 1
-    ).orderBy("ticker", "fiscal_year").show(100)
-    gold_df.groupBy(
-    "ticker", "period_date"
-    ).count().filter(
-        F.col("count") > 1
-    ).orderBy("ticker", "period_date").show(100)
+    gold_df.filter(
+        F.col("fiscal_year").isNull()
+        ).select(
+            "ticker",
+            "period_date"
+        ).orderBy(
+            "ticker",
+            "period_date"
+        ).show(100, truncate=False)
+    gold_df.filter(
+        F.col("ticker") == "JNJ"
+        ).select(
+            "ticker",
+            "period_date",
+            "fiscal_year"
+        ).orderBy(
+            "period_date"
+        ).show(100, truncate=False)
     cash_flow_quality_df = cash_flow_quality(valid_gold_df)
     growth_metrics_df =  annual_growth_metrics(valid_gold_df)
     rolling_metrics_df = rolling_metrics(valid_gold_df)
