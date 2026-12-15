@@ -10,17 +10,15 @@ from ..quality.gold import validate_gold
 from pyspark.sql import functions as F
 
 def run_gold(silver_df: DataFrame, destination: str):
-    print("Silver input:")
-    silver_df.groupBy("ticker").count().orderBy("ticker").show(100)
+    silver_df.filter(
+    F.col("ticker") == "XOM"
+    ).groupBy(
+        "concept", "filing_form", "unit"
+    ).count().orderBy(
+        F.desc("count")
+    ).show(50, truncate=False)
     gold_df = annual_metrics(silver_df,destination)
-    print("Gold transformation output:")
-    gold_df.groupBy("ticker").count().orderBy("ticker").show(100)
-
-    print("Gold CIK coverage:")
-    gold_df.groupBy("ticker").agg(
-        F.count("*").alias("rows"),
-        F.count("cik").alias("rows_with_cik")
-    ).orderBy("ticker").show(100)
+    
     fiscal_year_map_df = fiscal_year_map(silver_df)
     gold_df = gold_df.join(
             fiscal_year_map_df, ["ticker","period_date"], "left"
@@ -28,6 +26,16 @@ def run_gold(silver_df: DataFrame, destination: str):
     valid_gild_df, invalid_gold_df = validate_gold(gold_df)
     print("Gold data quality checks passed.")
     write_company_financials(valid_gild_df, destination)
+    spark = silver_df.sparkSession
+
+    stored_df = spark.table(
+        "alphalake.gold.company_financials"
+    )
+
+    stored_df.groupBy("ticker").agg(
+        F.count("*").alias("total_rows"),
+        F.count("cik").alias("rows_with_cik")
+    ).orderBy("ticker").show(100)
     cash_flow_quality_df = cash_flow_quality(valid_gild_df)
     growth_metrics_df =  annual_growth_metrics(valid_gild_df)
     rolling_metrics_df = rolling_metrics(valid_gild_df)
