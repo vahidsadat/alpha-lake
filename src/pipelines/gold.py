@@ -7,9 +7,20 @@ from ..transformations.gold.rolling import rolling_metrics
 from ..transformations.gold.metrics import annual_metrics
 from ..storage.gold import write_company_financials , write_cash_flow_quality_metrics, write_growth_metrics, write_rolling_metrics, fiscal_year_map
 from ..quality.gold import validate_gold
+from pyspark.sql import functions as F
 
 def run_gold(silver_df: DataFrame, destination: str):
+    print("Silver input:")
+    silver_df.groupBy("ticker").count().orderBy("ticker").show(100)
     gold_df = annual_metrics(silver_df,destination)
+    print("Gold transformation output:")
+    gold_df.groupBy("ticker").count().orderBy("ticker").show(100)
+
+    print("Gold CIK coverage:")
+    gold_df.groupBy("ticker").agg(
+        F.count("*").alias("rows"),
+        F.count("cik").alias("rows_with_cik")
+    ).orderBy("ticker").show(100)
     fiscal_year_map_df = fiscal_year_map(silver_df)
     gold_df = gold_df.join(
             fiscal_year_map_df, ["ticker","period_date"], "left"
