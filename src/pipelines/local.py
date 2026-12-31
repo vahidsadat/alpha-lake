@@ -34,7 +34,9 @@ def main():
                                                (F.col("f.ticker") == F.col("c.ticker")) &
                                                (F.col("f.period_end_date") == F.col("c.period_date"))
                                            ),
-                                           how="inner").select("f.*", *[F.col(f"c.{column}")
+                                           how="inner").select("f.*", 
+                                                               F.col("c.period_date").alias("fiscal_year_end_date"),
+                                                               *[F.col(f"c.{column}")
                                                for column in silver_company_info_df.columns
                                                if column not in ("ticker", "period_date")
                                                and column not in silver_annual_facts_df.columns

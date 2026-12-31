@@ -6,16 +6,39 @@ from ..transformations.gold.growth import annual_growth_metrics
 from ..transformations.gold.rolling import rolling_metrics
 from ..transformations.gold.metrics import annual_metrics
 from ..storage.gold import write_company_financials , write_cash_flow_quality_metrics, write_growth_metrics, write_rolling_metrics
-from ..transformations.gold.calenders import fiscal_year_map,build_annual_calender
+from ..transformations.gold.calenders import build_annual_calender
 from ..quality.gold import validate_gold
 from pyspark.sql import functions as F
 
 def run_gold(silver_df: DataFrame, destination: str):
-    gold_df = annual_metrics(silver_df,destination)
-    fiscal_year_map_df = build_annual_calender(silver_df)
-    gold_df = gold_df.join(
-            fiscal_year_map_df, ["ticker","period_date"], "left"
-        )
+    annual_df = annual_metrics(silver_df,destination)
+    fiscal_year_map_df = (
+    silver_df
+    .select(
+        "ticker",
+        F.to_date("fiscal_year_end_date").alias("period_date")
+    )
+    .filter(F.col("period_date").isNotNull())
+    .distinct()
+    .withColumn(
+        "mapped_fiscal_year",
+        F.year("period_date")
+    )
+)
+
+    gold_df = (
+    annual_df.alias("a")
+    .join(
+        fiscal_year_map_df.alias("c"),
+        on=["ticker", "period_date"],
+        how="left"
+    )
+    .drop("fiscal_year")
+    .withColumnRenamed(
+        "mapped_fiscal_year",
+        "fiscal_year"
+    )
+)
     valid_gold_df, invalid_gold_df = validate_gold(gold_df)
     print("Gold data quality checks passed.")
     total = gold_df.count()
@@ -27,33 +50,24 @@ def run_gold(silver_df: DataFrame, destination: str):
     print(f"Rejected: {rejected}")
     print(f"Rejection rate: {rejected / total:.1%}")
     write_company_financials(valid_gold_df, destination)
-    jnj_annual = silver_df.filter(
-    (F.col("ticker") == "JNJ")
-    & (F.col("filing_form") == "10-K")
-    & (F.col("unit") == "USD")
-    & (F.col("concept").isin(
-        "Revenues",
-        "SalesRevenueNet",
-        "RevenueFromContractWithCustomerExcludingAssessedTax"
-    ))
-    & F.date_diff(
-        F.col("period_end_date"),
-        F.col("period_start_date")
-    ).between(350, 380)
-)
-
-    jnj_annual.select(
-        "concept",
-        "period_start_date",
-        "period_end_date",
-        "fiscal_year",
-        "filing_date",
-        "reporting_frame",
-        "inferred_fiscal_year"
-    ).distinct().orderBy(
-        "period_end_date",
-        "filing_date"
-    ).show(100, truncate=False)
+    invalid_gold_df.select(
+    "ticker",
+    "fiscal_year",
+    "period_date",
+    "revenue",
+    "net_income",
+    "assets",
+    "equity",
+    "operating_cash_flow"
+).show(30, truncate=False)
+    invalid_gold_df.groupBy("ticker").count().orderBy(
+    F.desc("count")
+).show()
+    invalid_gold_df.groupBy(
+    "ticker", "fiscal_year"
+).count().orderBy(
+    "ticker", "fiscal_year"
+).show(50)
     cash_flow_quality_df = cash_flow_quality(valid_gold_df)
     growth_metrics_df =  annual_growth_metrics(valid_gold_df)
     rolling_metrics_df = rolling_metrics(valid_gold_df)
