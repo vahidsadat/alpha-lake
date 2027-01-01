@@ -44,7 +44,7 @@ def _one_per_company(df:pd.DataFrame)->pd.DataFrame:
           .drop(columns=["_pref","_len"])
      )
 async def _fetch_report(ticker: str | None, years: list[int] | None = Query(None)) -> dict:
-    years = years or list(range(date.today().year - 1, date.today().year + 1))
+    years = years or list(range(date.today().year - 2, date.today().year))
     try:
         df = await run_in_threadpool(get_company_overview, ticker, REPORT_METRICS, years,True)
     except ValueError as e:

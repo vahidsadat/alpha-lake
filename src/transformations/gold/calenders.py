@@ -2,7 +2,14 @@ from pyspark.sql import DataFrame, functions as F
 from pyspark.sql.window import Window
 
 
-
+def _exceptional_fiscal_year(df:DataFrame) -> DataFrame:
+    return (
+        df.withColumn("fiscal_year",
+                      F.when((F.col("ticker")=="JNJ") &
+                             (F.month("fiscal_year_end_date") == 1) &
+                             (F.dayofmonth("fiscal_year_end_date") <= 7), F.year("fiscal_year_end_date") - 1)
+                        .otherwise(F.year("fiscal_year_end_date")))
+    )
 
 def build_annual_calender(silver_df: DataFrame) -> DataFrame:
 
@@ -40,7 +47,7 @@ def build_annual_calender(silver_df: DataFrame) -> DataFrame:
             F.year("fiscal_year_end_date")
         )
     )
-
+    annual_facts = _exceptional_fiscal_year(annual_facts)
     # Select latest reported value per financial concept and fiscal period
     window = (
         Window.partitionBy(
