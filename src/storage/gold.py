@@ -62,6 +62,11 @@ def write_company_financials(df: DataFrame, destination: str):
         if not spark.catalog.tableExists(table_name):
             df.writeTo(table_name).using("delta").partitionedBy("ticker").create()
         else:
+            print("Incoming DataFrame columns:")
+            print(df.columns)
+
+            print("Existing Delta table columns:")
+            print(spark.table(table_name).columns)
             target_df = spark.table(table_name)
             source = df.alias("source")
             target = target_df.alias("target")

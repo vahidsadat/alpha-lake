@@ -45,29 +45,34 @@ def run_gold(silver_df: DataFrame, destination: str):
     valid = valid_gold_df.count()
     rejected = invalid_gold_df.count()
 
+    print("Companies in Gold before validation:")
+    gold_df.select("ticker").distinct().orderBy("ticker").show(30)
+
+    print("Companies in valid Gold:")
+    valid_gold_df.select("ticker").distinct().orderBy("ticker").show(30)
+
+    print("Companies in rejected Gold:")
+    invalid_gold_df.select("ticker").distinct().orderBy("ticker").show(30)
+    expected = {
+    "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN",
+    "META", "TSLA", "AMD", "INTC", "CRM",
+    "WMT", "COST", "KO", "MCD", "NKE",
+    "JPM", "BAC", "JNJ", "CAT"
+}
+
+    actual = {
+        row.ticker
+        for row in valid_gold_df.select("ticker").distinct().collect()
+    }
+
+    print("Valid companies:", len(actual))
+    print("Missing companies:", sorted(expected - actual))
     print(f"Gold validation: {total} records")
     print(f"Valid: {valid}")
     print(f"Rejected: {rejected}")
     print(f"Rejection rate: {rejected / total:.1%}")
     write_company_financials(valid_gold_df, destination)
-    invalid_gold_df.select(
-    "ticker",
-    "fiscal_year",
-    "period_date",
-    "revenue",
-    "net_income",
-    "assets",
-    "equity",
-    "operating_cash_flow"
-).show(30, truncate=False)
-    invalid_gold_df.groupBy("ticker").count().orderBy(
-    F.desc("count")
-).show()
-    invalid_gold_df.groupBy(
-    "ticker", "fiscal_year"
-).count().orderBy(
-    "ticker", "fiscal_year"
-).show(50)
+    print(valid_gold_df.columns)
     cash_flow_quality_df = cash_flow_quality(valid_gold_df)
     growth_metrics_df =  annual_growth_metrics(valid_gold_df)
     rolling_metrics_df = rolling_metrics(valid_gold_df)
