@@ -17,7 +17,7 @@ def run_pipeline():
         "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN",
         "META", "TSLA", "AMD", "INTC", "CRM",
         "WMT", "COST", "KO", "MCD", "NKE",
-        "JPM", "BAC", "XOM", "JNJ", "CAT"
+        "JPM", "BAC", "JNJ", "CAT"
     ]
     destination  = "databricks"
     name = dbutils.widgets.get("sec_name")
