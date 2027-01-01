@@ -53,13 +53,17 @@ def _combine_metric_silver (silver_df:DataFrame,destination:str)->DataFrame:
 
 def _select_metric(silver_df: DataFrame,destination:str)->DataFrame:
     combined_df = _combine_metric_silver(silver_df,destination)
-    window = Window.partitionBy(["cik","ticker","metric","period_end_date"]).orderBy(F.col("priority").asc(),F.col("filing_date").desc(),F.col("concept").asc())
+    window = Window.partitionBy(["cik","ticker","metric",
+    "fiscal_year","period_end_date"]).orderBy(F.col("priority").asc(),F.col("filing_date").desc(),F.col("concept").asc())
     rank_df = combined_df.withColumn("_rn",F.row_number().over(window)).filter(F.col("_rn") == 1)
     rank_df = rank_df.withColumn("value",F.col("value") * F.col("sign"))
     final_df = rank_df.select(
         F.col("cik"),
         F.col("ticker"),
         F.col("period_end_date").alias("period_date"),
+        F.col("fiscal_year"),
+        F.col("fiscal_year_end_date"),
+        F.col("fiscal_year_end"),
         F.col("metric"),
         F.col("value").cast("decimal(38,10)"),
         F.col("concept").alias("source_concept")
@@ -73,7 +77,10 @@ def _pivot_selected(silver_df:DataFrame,destination:str)->DataFrame:
     selected_df = _select_metric(silver_df,destination)
     pivot_df = (
         selected_df
-        .groupBy("cik","ticker","period_date")
+        .groupBy("cik","ticker","period_date",
+        "fiscal_year",
+        "fiscal_year_end_date",
+        "fiscal_year_end")
         .pivot("metric",DESIRED_METRICS)
         .agg(F.max("value").alias("value"),
             F.max("source_concept").alias("source"),)
@@ -81,6 +88,9 @@ def _pivot_selected(silver_df:DataFrame,destination:str)->DataFrame:
     pivot_df = pivot_df.withColumnsRenamed({f"{m}_value": m for m in DESIRED_METRICS})
     pivot_df = pivot_df.select(
         "cik","ticker", "period_date",
+        "fiscal_year",
+        "fiscal_year_end_date",
+        "fiscal_year_end",
         *DESIRED_METRICS,
         *[f"{m}_source" for m in DESIRED_METRICS]
     )
